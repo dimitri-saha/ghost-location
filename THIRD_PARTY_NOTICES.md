@@ -6,7 +6,7 @@ GeoPort, or LocationSimulator is copied into this application.
 
 | Component | Version | Role | License / source |
 | --- | --- | --- | --- |
-| pymobiledevice3 | 11.12.4 | iPhone USB discovery, developer services, location simulation | GPL-3.0-or-later; https://github.com/doronz88/pymobiledevice3 |
+| pymobiledevice3 | 11.70.0 | iPhone USB discovery, developer services, location simulation | GPL-3.0-or-later; https://github.com/doronz88/pymobiledevice3 |
 | idevice | v0.1.68 (prebuilt xcframework, see ios/scripts/fetch-idevice.sh) | iPhone companion app: on-device developer services and location simulation | MIT; https://github.com/jkcoxson/idevice |
 | Appium Settings | 8.0.9 | Android mock-location helper APK | Apache-2.0; https://github.com/appium/io.appium.settings |
 | Android Platform Tools / ADB | See resources/adb/*/provenance.json | Android USB transport | Bundled NOTICE files; https://developer.android.com/tools/releases/platform-tools |
