@@ -10,8 +10,12 @@ Status: builds for device and simulator. **Not yet tested on a real iPhone.**
 ## Features
 
 - **Place:** tap the map, search, or pick a saved place, then Set location / Restore.
-- **Route:** up to 12 stops. The road route comes from Apple Maps directions, and the
-  app moves along it at 45 mph with one update a second. Pause, Resume, Restore.
+- **Route:** up to 12 stops on an OSRM road route (same as the desktop), one update a
+  second. It drives at each street's typical speed, slows for turns, and stops at stop
+  signs and lights from OpenStreetMap (2–4 s at a sign, 0–40 s at a light). Speeding
+  up and braking are gradual. Pause, Resume, Restore. The stop-sign lookup uses public
+  Overpass servers that are often busy; without it the drive still follows road speeds
+  and turns. Route points are sent to the OSRM and Overpass servers.
 - **Search:** Apple Maps place search, biased to the area on screen.
 - **Saved places:** the star button saves the pin. The list is stored on the phone only.
 - **Background:** while a location is set, the app keeps background location updates

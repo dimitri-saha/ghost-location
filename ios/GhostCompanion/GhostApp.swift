@@ -14,8 +14,16 @@ extension LocationEngine: @unchecked Sendable {}  // only touched on AppModel.qu
 @MainActor @Observable
 final class AppModel {
     enum Status: Equatable { case idle, working, active, error(String) }
-    struct Route { let path: RoutePath; var traveled: CLLocationDistance = 0; var running = true
-        var finished: Bool { traveled >= path.distance } }
+    struct Route {
+        let plan: PlannedRoute
+        var elapsed: TimeInterval = 0
+        var traveled: CLLocationDistance = 0
+        var speedMph = 0
+        var running = true
+        var path: RoutePath { plan.path }
+        var finished: Bool { elapsed >= plan.timeline.duration }
+        var remaining: TimeInterval { max(0, plan.timeline.duration - elapsed) }
+    }
 
     var status: Status = .idle
     var applied: CLLocationCoordinate2D?
@@ -56,10 +64,10 @@ final class AppModel {
         await send(coordinate)
     }
 
-    func startRoute(_ path: RoutePath) async {
+    func startRoute(_ plan: PlannedRoute) async {
         route = nil
-        await send(path.point(at: 0))
-        if status == .active { route = Route(path: path); lastTick = .now }
+        await send(plan.path.point(at: 0))
+        if status == .active { route = Route(plan: plan); lastTick = .now }
     }
 
     func toggleRoute() async {
@@ -120,8 +128,11 @@ final class AppModel {
         guard var current = route, current.running else { return applied }
         // Cap a long stall (suspended app) so the phone does not jump far ahead in one step.
         let seconds = min(5, Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
-        current.traveled = min(current.path.distance, current.traveled + seconds * RoutePath.speedMetersPerSecond)
-        if current.finished { current.running = false }
+        current.elapsed += seconds
+        let traveled = Drive.distance(current.plan.timeline, at: current.elapsed)
+        current.speedMph = seconds > 0 ? Int(((traveled - current.traveled) / seconds / Drive.mph).rounded()) : 0
+        current.traveled = traveled
+        if current.finished { current.running = false; current.speedMph = 0 }
         route = current
         return current.path.point(at: current.traveled)
     }

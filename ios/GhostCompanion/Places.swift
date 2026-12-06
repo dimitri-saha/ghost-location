@@ -41,27 +41,3 @@ enum PlaceSearch {
         }.filter { seen.insert("\($0.name)|\($0.detail ?? "")").inserted }.prefix(10).map { $0 }
     }
 }
-
-enum RoutePlanner {
-    static let maxStops = 12  // same limit as the desktop
-
-    /// Driving route through every stop, one Apple Maps request per leg.
-    static func plan(_ stops: [Place]) async throws -> RoutePath {
-        guard (2...maxStops).contains(stops.count) else { throw LocationEngine.EngineError.device("Add between 2 and \(maxStops) stops.") }
-        var coordinates: [CLLocationCoordinate2D] = []
-        for (from, to) in zip(stops, stops.dropFirst()) {
-            let request = MKDirections.Request()
-            request.source = MKMapItem(placemark: MKPlacemark(coordinate: from.coordinate))
-            request.destination = MKMapItem(placemark: MKPlacemark(coordinate: to.coordinate))
-            request.transportType = .automobile
-            guard let route = try await MKDirections(request: request).calculate().routes.first else {
-                throw LocationEngine.EngineError.device("No drivable route from \(from.name) to \(to.name).")
-            }
-            var leg = [CLLocationCoordinate2D](repeating: .init(), count: route.polyline.pointCount)
-            route.polyline.getCoordinates(&leg, range: NSRange(location: 0, length: leg.count))
-            coordinates += coordinates.isEmpty ? leg : Array(leg.dropFirst())  // legs share their joining point
-        }
-        guard let path = RoutePath(coordinates) else { throw LocationEngine.EngineError.device("Choose stops at least a metre apart.") }
-        return path
-    }
-}

@@ -3,12 +3,11 @@ import CoreLocation
 /// A road path measured once so playback can find "the point N metres in" quickly.
 /// Mirrors measurePath/pointAlong in backend/routing.mjs.
 struct RoutePath {
-    static let speedMetersPerSecond = 45 * 1609.344 / 3600  // 45 mph, same as the desktop
+    static let speedMetersPerSecond = 45 * 1609.344 / 3600  // fallback when the routing service gives no speeds
 
     let coordinates: [CLLocationCoordinate2D]
     let cumulative: [CLLocationDistance]
     var distance: CLLocationDistance { cumulative.last ?? 0 }
-    var duration: TimeInterval { distance / Self.speedMetersPerSecond }
 
     init?(_ coordinates: [CLLocationCoordinate2D]) {
         guard coordinates.count >= 2 else { return nil }

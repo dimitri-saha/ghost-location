@@ -10,7 +10,7 @@ struct ContentView: View {
     @State private var mode = Mode.place
     @State private var pin: Place?
     @State private var stops: [Place] = []
-    @State private var planned: RoutePath?
+    @State private var planned: PlannedRoute?
     @State private var planning = false
     @State private var camera = MapCameraPosition.automatic
     @State private var visibleRegion: MKCoordinateRegion?
@@ -32,7 +32,7 @@ struct ContentView: View {
                         ForEach(Array(stops.enumerated()), id: \.element.id) { index, stop in
                             Marker("\(index + 1)", coordinate: stop.coordinate).tint(.orange)
                         }
-                        if let path = model.route?.path ?? planned { MapPolyline(coordinates: path.coordinates).stroke(.blue, lineWidth: 4) }
+                        if let path = model.route?.path ?? planned?.path { MapPolyline(coordinates: path.coordinates).stroke(.blue, lineWidth: 4) }
                     }
                     if let applied = model.applied {
                         Annotation("Phone", coordinate: applied) { Image(systemName: "location.fill").foregroundStyle(.blue) }
@@ -146,7 +146,7 @@ struct ContentView: View {
     @ViewBuilder private var routeControls: some View {
         if let route = model.route {
             ProgressView(value: route.traveled, total: route.path.distance)
-            Text("\(distance(route.traveled)) of \(distance(route.path.distance)) · 45 mph").font(.caption).foregroundStyle(.secondary)
+            Text("\(route.speedMph) mph · \(distance(route.traveled)) of \(distance(route.path.distance)) · \(minutes(route.remaining)) left").font(.caption).foregroundStyle(.secondary)
             HStack {
                 Button(route.running ? "Pause" : "Resume") { Task { await model.toggleRoute() } }
                     .buttonStyle(.borderedProminent)
@@ -167,7 +167,7 @@ struct ContentView: View {
                 }
             }
             if let planned {
-                Text("\(distance(planned.distance)) · about \(Int(planned.duration / 60)) min at 45 mph").font(.caption).foregroundStyle(.secondary)
+                Text("\(distance(planned.path.distance)) · about \(minutes(planned.timeline.duration)) · \(controlsText(planned))").font(.caption).foregroundStyle(.secondary)
             }
             HStack {
                 if let planned {
@@ -195,6 +195,13 @@ struct ContentView: View {
         catch { notice = error.localizedDescription }
     }
 
+    private func minutes(_ seconds: Double) -> String { "\(max(1, Int((seconds / 60).rounded()))) min" }
+
+    private func controlsText(_ plan: PlannedRoute) -> String {
+        guard plan.controlsKnown else { return "stop signs unavailable" }
+        return "\(plan.stopSigns) stop sign\(plan.stopSigns == 1 ? "" : "s"), \(plan.trafficSignals) light\(plan.trafficSignals == 1 ? "" : "s")"
+    }
+
     private func distance(_ meters: Double) -> String {
         Measurement(value: meters, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))
     }
@@ -206,7 +213,7 @@ struct ContentView: View {
         case .idle: !model.hasPairingFile ? "Create a pairing file in Ghost on your computer, then import it." : mode == .route ? "Tap the map or search to add stops." : "Choose a place on the map or search."
         case .working: "Working…"
         case .active:
-            if let route = model.route { route.finished ? "Route finished. Holding the last point." : route.running ? "Following the road." : "Route paused." }
+            if let route = model.route { route.finished ? "Route finished. Holding the last point." : route.running ? "Driving at road speeds." : "Route paused." }
             else { "Location set. Ghost keeps it while running in the background." }
         case .error(let message): message
         }

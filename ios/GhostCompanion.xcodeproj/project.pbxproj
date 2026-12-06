@@ -13,6 +13,8 @@
 		A1000000000000000000B004 /* IDevice.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F004 /* IDevice.xcframework */; };
 		A1000000000000000000B005 /* RoutePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F005 /* RoutePath.swift */; };
 		A1000000000000000000B006 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F006 /* Places.swift */; };
+		A1000000000000000000B008 /* DriveProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F008 /* DriveProfile.swift */; };
+		A1000000000000000000B009 /* RoutePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F009 /* RoutePlanner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +26,8 @@
 		A1000000000000000000F005 /* RoutePath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePath.swift; sourceTree = "<group>"; };
 		A1000000000000000000F006 /* Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Places.swift; sourceTree = "<group>"; };
 		A1000000000000000000F007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000F008 /* DriveProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveProfile.swift; sourceTree = "<group>"; };
+		A1000000000000000000F009 /* RoutePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePlanner.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -55,6 +59,8 @@
 				A1000000000000000000F003 /* LocationEngine.swift */,
 				A1000000000000000000F005 /* RoutePath.swift */,
 				A1000000000000000000F006 /* Places.swift */,
+				A1000000000000000000F008 /* DriveProfile.swift */,
+				A1000000000000000000F009 /* RoutePlanner.swift */,
 				A1000000000000000000F007 /* Info.plist */,
 			);
 			path = GhostCompanion;
@@ -133,6 +139,8 @@
 				A1000000000000000000B003 /* LocationEngine.swift in Sources */,
 				A1000000000000000000B005 /* RoutePath.swift in Sources */,
 				A1000000000000000000B006 /* Places.swift in Sources */,
+				A1000000000000000000B008 /* DriveProfile.swift in Sources */,
+				A1000000000000000000B009 /* RoutePlanner.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
