@@ -1,6 +1,6 @@
 {
   "name": "ghost-location",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "description": "Choose a place. Set your phone's location over USB or Wi-Fi.",
   "author": "Ghost contributors",
@@ -70,6 +70,12 @@
         "zip"
       ],
       "category": "public.app-category.developer-tools",
+      "extraResources": [
+        {
+          "from": "resources/iphone",
+          "to": "iphone"
+        }
+      ],
       "identity": null,
       "extendInfo": {
         "NSLocalNetworkUsageDescription": "Ghost connects to your trusted phone on the same Wi-Fi network to simulate locations.",

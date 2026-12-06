@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('ghost', Object.freeze({
   scanDevices: () => invoke('scanDevices'),
   prepareDevice: id => invoke('prepareDevice', id),
   exportPairing: id => invoke('exportPairing', id),
+  saveIphoneApp: () => invoke('saveIphoneApp'),
   applyLocation: point => invoke('applyLocation', point),
   stopLocation: () => invoke('stopLocation'),
   getRoute: () => invoke('getRoute'),

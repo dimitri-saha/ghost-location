@@ -33,6 +33,12 @@ Status: builds for device and simulator. **Not yet tested on a real iPhone.**
 
 ## Setup
 
+Most people should use the **iPhone app** button in the Ghost Mac app, which saves the
+prebuilt `Ghost.ipa` and walks through installing it with SideStore, AltStore or Sideloadly.
+`scripts/build-ipa.sh` builds that unsigned `Ghost.ipa` into `resources/iphone/`.
+
+To run it from Xcode instead:
+
 1. `ios/scripts/fetch-idevice.sh` downloads the pinned, checksum-verified xcframework.
 2. Open `ios/GhostCompanion.xcodeproj`. Under Signing, choose your team and change
    the bundle identifier from `com.example.ghost-companion`. Run it on the iPhone.

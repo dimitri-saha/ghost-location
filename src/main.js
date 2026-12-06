@@ -104,6 +104,7 @@ $('#app').innerHTML = `
     <div class="titlebar-right">
       <span class="preview-label" ${isPreview ? '' : 'hidden'}>Preview</span>
       <button id="saved-nav-button" class="toolbar-button" data-view="saved">${icon('bookmark')}<span>Saved</span><span class="toolbar-count" id="saved-dot" hidden></span></button>
+      <button id="iphone-app-button" class="toolbar-button" title="Use Ghost on your iPhone without a computer">${icon('smartphone')}<span>iPhone app</span></button>
       <button id="help-button" class="toolbar-button" aria-label="Device setup" title="Device setup">${icon('help-circle')}<span>Setup</span></button>
       <button id="settings-button" class="toolbar-button icon-only" aria-label="Settings" title="Settings">${icon('settings-2')}</button>
     </div>
@@ -159,6 +160,33 @@ $('#app').innerHTML = `
     <div class="setup-note">${icon('cable')}<span>Keep the cable connected while a location is active. Restore real location before unplugging when possible.</span></div><div class="dialog-actions"><button id="change-configuration" class="secondary-button">Change setup</button><button id="setup-scan" class="primary-button"><span>Check for my phone</span>${icon('refresh-cw')}</button></div><div id="setup-detection" class="setup-detection" role="status"></div>
   </dialog>
 
+  <dialog id="iphone-app-dialog" class="sheet-dialog" aria-labelledby="iphone-app-title">
+    <div class="sheet-heading"><div><span class="eyebrow">No computer needed</span><h2 id="iphone-app-title">Ghost for iPhone</h2></div><button class="icon-button" data-close="iphone-app-dialog" aria-label="Close iPhone app setup">${icon('x')}</button></div>
+    <p class="sheet-intro">The Ghost iPhone app changes your location from the phone, so you can leave your computer at home. Set it up once with this computer; it takes about 10 minutes.</p>
+    <div class="settings-group">
+      <h3>1. Save the iPhone app</h3>
+      <p class="settings-note">Saves Ghost.ipa to your computer. Apple doesn't allow apps like this on the App Store, so you install it yourself in the next step.</p>
+      <button id="save-iphone-app" class="primary-button"><span>Save iPhone app</span>${icon('download')}</button>
+    </div>
+    <div class="settings-group">
+      <h3>2. Install it on your iPhone</h3>
+      <p class="settings-note">Use a free sideloading app. It signs Ghost with your own Apple Account and copies it to your phone. Follow its instructions, and choose Ghost.ipa when it asks for an app.</p>
+      <ul class="wifi-steps"><li><a href="https://sidestore.io" target="_blank" rel="noreferrer">SideStore</a>: renews Ghost from the phone, no computer needed after setup.</li><li><a href="https://altstore.io" target="_blank" rel="noreferrer">AltStore</a> or <a href="https://sideloadly.io" target="_blank" rel="noreferrer">Sideloadly</a>: Mac or Windows; renew from this computer.</li></ul>
+      <p class="settings-note">Then on the iPhone: turn on Developer Mode if asked (Settings → Privacy &amp; Security), and trust your Apple Account under Settings → General → VPN &amp; Device Management.</p>
+    </div>
+    <div class="settings-group">
+      <h3>3. Create a pairing file</h3>
+      <p class="settings-note">Connect your iPhone to this computer with a cable, unlock it, and choose it in the Phone menu. Then create the file, AirDrop it to your iPhone (it saves to Files), and tap Import pairing file in Ghost.</p>
+      <button id="export-iphone-pairing" class="secondary-button">Create pairing file</button>
+      <p id="pairing-hint" class="settings-note"></p>
+    </div>
+    <div class="settings-group">
+      <h3>4. Turn on LocalDevVPN</h3>
+      <p class="settings-note">Install the free LocalDevVPN app from the App Store and turn it on. It lets Ghost reach your phone's location settings. Unplug the cable, open Ghost, tap the map and choose Set location.</p>
+    </div>
+    <div class="setup-note">${icon('help-circle')}<span>A free Apple Account install lasts 7 days: renew it in your sideloading app. After your iPhone restarts, repeat step 3. Keep the pairing file private; it gives access to your phone.</span></div>
+  </dialog>
+
   <dialog id="wifi-dialog" class="sheet-dialog" aria-labelledby="wifi-title">
     <div class="sheet-heading"><div><span class="eyebrow">Phone connection</span><h2 id="wifi-title">Connect over Wi-Fi</h2></div><button class="icon-button" data-close="wifi-dialog" aria-label="Close connection settings">${icon('x')}</button></div>
     <p class="sheet-intro">Keep your phone and computer on the same Wi-Fi network. Leave the cable connected until Ghost confirms the switch.</p>
@@ -172,8 +200,8 @@ $('#app').innerHTML = `
       <ol class="wifi-steps"><li>Choose USB cable above. Connect and unlock your iPhone, trust this computer and enable Developer Mode. On Windows, install Apple Devices first.</li><li>Select your iPhone in the main Phone menu, then choose Switch to Wi-Fi above.</li><li>Choose Wi-Fi above. Wait for the phone to appear, then unplug the cable. You can now set a location or start a route.</li></ol>
       <button id="enable-iphone-wifi" class="secondary-button">Enable Wi-Fi for selected iPhone</button>
       <h3>Use without a computer</h3>
-      <p class="settings-note">Creates a pairing file for the Ghost iPhone app. AirDrop it to the phone and import it in the app. Repeat after a phone restart.</p>
-      <button id="export-iphone-pairing" class="secondary-button">Create iPhone pairing file</button>
+      <p class="settings-note">The Ghost iPhone app changes your location from the phone itself.</p>
+      <button id="open-iphone-app" class="secondary-button">Set up the iPhone app</button>
       <p class="settings-note">If discovery fails, enable “Show this iPhone when on Wi-Fi” in Finder on Mac, or “Show this device when on Wi-Fi” in Apple Devices on Windows, and apply. Unlock the phone and refresh.</p>
     </div>
     <div id="wifi-android" class="settings-group" hidden>
@@ -508,7 +536,9 @@ function renderConnections() {
   $('#switch-to-wifi').disabled = $('#wifi-prompt-switch').disabled = Boolean(busy);
   $('#wifi-prompt-android').hidden = $('#wifi-android-note').hidden = phone?.platform !== 'android';
   $('#wifi-prompt').hidden = !phone || state.session?.status !== 'active' || !state.network?.wifi || dismissedWifi.has(phone.id) || isPreview || !state.preferences.onboardingComplete;
-  $('#export-iphone-pairing').disabled = busy || Boolean(state.session) || mode !== 'usb' || state.devices.find(device => device.id === selectedDeviceId)?.platform !== 'ios';
+  const usbIphone = mode === 'usb' && state.devices.find(device => device.id === selectedDeviceId)?.platform === 'ios';
+  $('#export-iphone-pairing').disabled = busy || Boolean(state.session) || !usbIphone;
+  $('#pairing-hint').textContent = state.session ? 'Restore real location first.' : usbIphone ? '' : 'Connect your iPhone by cable and choose it in the Phone menu. If it uses Wi-Fi, switch to USB cable in Connect over Wi-Fi.';
   $('#enable-iphone-wifi').disabled = busy || Boolean(state.session) || mode !== 'usb' || state.devices.find(device => device.id === selectedDeviceId)?.platform !== 'ios';
   const recoveringAndroid = state.session?.platform === 'android' && state.session?.connection === 'wifi' && ['waiting', 'unknown', 'error'].includes(state.session?.status);
   $('#wifi-pair-button').disabled = $('#wifi-connect-button').disabled = busy || (Boolean(state.session) && !recoveringAndroid) || mode !== 'wifi';
@@ -571,6 +601,9 @@ $('#recenter-button').onclick = () => {
 $('#retry-map').onclick = () => { tileErrors = 0; $('#map-error').hidden = true; tiles.redraw(); };
 $('#connection-badge').onclick = openSetup;
 $('#help-button').onclick = openSetup;
+const openIphoneApp = () => { document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()); paintIcons(); $('#iphone-app-dialog').showModal(); };
+$('#iphone-app-button').onclick = $('#open-iphone-app').onclick = openIphoneApp;
+$('#save-iphone-app').onclick = async () => { const result = await runOperation(() => api.saveIphoneApp()); if (result?.message) notify(result.message); };
 $('#settings-button').onclick = () => { $('#provider-url').value = state.preferences.geocoderUrl || 'https://photon.komoot.io/api/'; renderRuntime(); paintIcons(); $('#settings-dialog').showModal(); };
 $('#scan-button').onclick = () => runOperation(() => api.scanDevices(), 'Device list refreshed.');
 $('#setup-scan').onclick = async () => { const result = await runOperation(() => api.scanDevices()); if (result && !result.devices.some((device) => device.platform === setupPlatform && device.state !== 'offline')) $('#setup-detection').textContent = `No ${platformName(setupPlatform)} found. Check the data cable, unlock the phone, and accept its prompt.`; };
