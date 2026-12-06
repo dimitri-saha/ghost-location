@@ -341,6 +341,21 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
             lockdown.save_pair_record.assert_awaited_once()
             lockdown.set_enable_wifi_connections.assert_awaited_once_with(True)
 
+    async def test_export_pairing_returns_record_with_udid(self):
+        bridge = bridge_module.Bridge()
+        lockdown = AsyncMock()
+        lockdown.paired = True
+        lockdown.udid = "phone"
+        lockdown.pair_record = {"HostID": "H", "HostPrivateKey": b"k", "WiFiMACAddress": "aa:bb"}
+        lockdown.__aenter__.return_value = lockdown
+        with patch.object(bridge_module, "usb_lockdown", AsyncMock(return_value=lockdown)), \
+                patch.object(bridge, "prepare", AsyncMock()) as prepare:
+            result = await bridge.dispatch("export-pairing", {"udid": "phone"})
+        prepare.assert_awaited_once_with("phone")
+        lockdown.set_enable_wifi_connections.assert_awaited_once_with(True)
+        record = bridge_module.plistlib.loads(result["pairingFile"].encode())
+        self.assertEqual(record, {**lockdown.pair_record, "UDID": "phone"})
+
     async def test_enabling_wifi_preserves_same_phone_usb_stream(self):
         bridge, session, _ = self.connected_bridge(refresh_interval=0.005)
         lockdown = AsyncMock()

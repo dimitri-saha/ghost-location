@@ -1,0 +1,174 @@
+import SwiftUI
+import CoreLocation
+
+@main
+struct GhostApp: App {
+    @State private var model = AppModel()
+    var body: some Scene {
+        WindowGroup { ContentView().environment(model) }
+    }
+}
+
+extension LocationEngine: @unchecked Sendable {}  // only touched on AppModel.queue
+
+@MainActor @Observable
+final class AppModel {
+    enum Status: Equatable { case idle, working, active, error(String) }
+    struct Route { let path: RoutePath; var traveled: CLLocationDistance = 0; var running = true
+        var finished: Bool { traveled >= path.distance } }
+
+    var status: Status = .idle
+    var applied: CLLocationCoordinate2D?
+    var route: Route?
+    var hasPairingFile = FileManager.default.fileExists(atPath: AppModel.pairingURL.path)
+    /// LocalDevVPN routes this address back to the phone's own lockdownd.
+    var deviceHost = UserDefaults.standard.string(forKey: "deviceHost") ?? "10.7.0.1" {
+        didSet { UserDefaults.standard.set(deviceHost, forKey: "deviceHost") }
+    }
+
+    private let engine = LocationEngine()
+    private let queue = DispatchQueue(label: "ghost.engine")
+    private let background = BackgroundKeeper()
+    private var refresh: Task<Void, Never>?
+    private var lastTick = ContinuousClock.now
+
+    nonisolated static let pairingURL = URL.applicationSupportDirectory.appending(path: "pairing.plist")
+
+    func importPairingFile(from url: URL) {
+        do {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let data = try Data(contentsOf: url)
+            guard (try? PropertyListSerialization.propertyList(from: data, format: nil)) is [String: Any] else {
+                throw LocationEngine.EngineError.device("That file is not a Ghost pairing file.")
+            }
+            try FileManager.default.createDirectory(at: AppModel.pairingURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // Holds the private key for this phone's trust: keep it encrypted while locked.
+            try data.write(to: AppModel.pairingURL, options: [.atomic, .completeFileProtection])
+            hasPairingFile = true
+            status = .idle
+        } catch { status = .error(error.localizedDescription) }
+    }
+
+    /// Fixed location. Replaces any route.
+    func apply(_ coordinate: CLLocationCoordinate2D) async {
+        route = nil
+        await send(coordinate)
+    }
+
+    func startRoute(_ path: RoutePath) async {
+        route = nil
+        await send(path.point(at: 0))
+        if status == .active { route = Route(path: path); lastTick = .now }
+    }
+
+    func toggleRoute() async {
+        guard var current = route, !current.finished else { return }
+        current.running.toggle()
+        route = current
+        lastTick = .now  // resume from where it paused, not from wall-clock time spent paused
+        // After an error the loop has stopped: reconnect at the held point, which restarts it.
+        if current.running, case .error = status { await send(current.path.point(at: current.traveled)) }
+    }
+
+    func restore() async {
+        refresh?.cancel()
+        status = .working
+        do {
+            let host = deviceHost, engine = engine
+            try await run { try AppModel.connectIfNeeded(engine, host: host); try engine.clear(); engine.close() }
+            applied = nil
+            route = nil
+            background.stop()
+            status = .idle
+        } catch { fail(error) }
+    }
+
+    private func send(_ coordinate: CLLocationCoordinate2D) async {
+        status = .working
+        do {
+            let host = deviceHost, engine = engine
+            try await run {
+                try AppModel.connectIfNeeded(engine, host: host)
+                try engine.set(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            }
+            applied = coordinate
+            status = .active
+            background.start()
+            startRefresh()
+        } catch { fail(error) }
+    }
+
+    /// Once a second, like the desktop: advance a running route, otherwise reassert the fixed point.
+    private func startRefresh() {
+        refresh?.cancel()
+        refresh = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled, let point = self.advance() else { return }
+                let engine = self.engine
+                do { try await self.run { try engine.set(latitude: point.latitude, longitude: point.longitude) } }
+                catch { self.fail(error); return }
+                self.applied = point
+            }
+        }
+    }
+
+    private func advance() -> CLLocationCoordinate2D? {
+        let now = ContinuousClock.now, elapsed = now - lastTick
+        lastTick = now
+        guard var current = route, current.running else { return applied }
+        // Cap a long stall (suspended app) so the phone does not jump far ahead in one step.
+        let seconds = min(5, Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
+        current.traveled = min(current.path.distance, current.traveled + seconds * RoutePath.speedMetersPerSecond)
+        if current.finished { current.running = false }
+        route = current
+        return current.path.point(at: current.traveled)
+    }
+
+    private nonisolated static func connectIfNeeded(_ engine: LocationEngine, host: String) throws {
+        if !engine.isConnected { try engine.connect(pairingFile: try Data(contentsOf: pairingURL), host: host) }
+    }
+
+    private func fail(_ error: Error) {
+        refresh?.cancel()
+        route?.running = false
+        let engine = engine
+        queue.async { engine.close() }
+        status = .error(error.localizedDescription)
+    }
+
+    private func run(_ work: @escaping @Sendable () throws -> Void) async throws {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            queue.async { done.resume(with: Result { try work() }) }
+        }
+    }
+}
+
+/// Keeps the app running while a location is simulated: iOS lets an app with active
+/// background location updates keep executing, so the once-a-second loop continues.
+final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers  // cheapest mode that still counts
+        manager.pausesLocationUpdatesAutomatically = false
+        manager.showsBackgroundLocationIndicator = true  // the blue status-bar pill tells you it is running
+    }
+
+    func start() {
+        manager.requestWhenInUseAuthorization()
+        manager.allowsBackgroundLocationUpdates = true
+        manager.startUpdatingLocation()
+    }
+
+    func stop() {
+        manager.stopUpdatingLocation()
+        manager.allowsBackgroundLocationUpdates = false
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+}

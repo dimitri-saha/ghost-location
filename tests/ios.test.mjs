@@ -403,3 +403,14 @@ test('Wi-Fi handoff preflight bypasses the USB cache and requires the same ready
     assert.equal(h.adapter.connection, 'usb'); h.child.kill();
   }
 });
+
+test('pairing export is USB-only and returns the sidecar record', async () => {
+  const h = harness();
+  await assert.rejects(h.adapter.exportPairing({...device, connection: 'wifi'}), /USB/);
+  const exporting = h.adapter.exportPairing(device);
+  await new Promise(setImmediate);
+  assert.equal(h.requests[0].method, 'export-pairing'); assert.equal(h.requests[0].params.udid, device.serial);
+  h.reply(h.requests[0], {pairingFile: '<plist/>'});
+  assert.equal((await exporting).pairingFile, '<plist/>');
+  h.child.kill();
+});

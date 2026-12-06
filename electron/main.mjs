@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol, net, session, dialog, Menu, shel
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { Store } from '../backend/store.mjs';
 import { Controller } from '../backend/controller.mjs';
 import { Geocoder } from '../backend/geocoder.mjs';
@@ -61,6 +62,13 @@ async function boot() {
     connectWifi: value => controller.connectWifi(value),
     scanDevices: () => controller.scanDevices(),
     prepareDevice: id => controller.prepareDevice(id),
+    exportPairing: async id => {
+      const { pairingFile, message } = await controller.exportPairing(id);
+      const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: 'ghost-pairing.plist', filters: [{ name: 'Pairing file', extensions: ['plist'] }] });
+      if (canceled || !filePath) return { saved: false };
+      await writeFile(filePath, pairingFile, { mode: 0o600 });  // holds the private key for this phone's trust
+      return { saved: true, message };
+    },
     applyLocation: value => controller.applyLocation(value),
     stopLocation: () => controller.stopLocation(),
     getRoute: () => controller.getRoute(),

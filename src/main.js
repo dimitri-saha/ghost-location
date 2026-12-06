@@ -171,6 +171,9 @@ $('#app').innerHTML = `
       <h3>Pair once by cable</h3>
       <ol class="wifi-steps"><li>Choose USB cable above. Connect and unlock your iPhone, trust this computer and enable Developer Mode. On Windows, install Apple Devices first.</li><li>Select your iPhone in the main Phone menu, then choose Switch to Wi-Fi above.</li><li>Choose Wi-Fi above. Wait for the phone to appear, then unplug the cable. You can now set a location or start a route.</li></ol>
       <button id="enable-iphone-wifi" class="secondary-button">Enable Wi-Fi for selected iPhone</button>
+      <h3>Use without a computer</h3>
+      <p class="settings-note">Creates a pairing file for the Ghost iPhone app. AirDrop it to the phone and import it in the app. Repeat after a phone restart.</p>
+      <button id="export-iphone-pairing" class="secondary-button">Create iPhone pairing file</button>
       <p class="settings-note">If discovery fails, enable “Show this iPhone when on Wi-Fi” in Finder on Mac, or “Show this device when on Wi-Fi” in Apple Devices on Windows, and apply. Unlock the phone and refresh.</p>
     </div>
     <div id="wifi-android" class="settings-group" hidden>
@@ -500,6 +503,7 @@ function renderConnections() {
   $('#switch-to-wifi').disabled = $('#wifi-prompt-switch').disabled = Boolean(busy);
   $('#wifi-prompt-android').hidden = $('#wifi-android-note').hidden = phone?.platform !== 'android';
   $('#wifi-prompt').hidden = !phone || state.session?.status !== 'active' || !state.network?.wifi || dismissedWifi.has(phone.id) || isPreview || !state.preferences.onboardingComplete;
+  $('#export-iphone-pairing').disabled = busy || Boolean(state.session) || mode !== 'usb' || state.devices.find(device => device.id === selectedDeviceId)?.platform !== 'ios';
   $('#enable-iphone-wifi').disabled = busy || Boolean(state.session) || mode !== 'usb' || state.devices.find(device => device.id === selectedDeviceId)?.platform !== 'ios';
   const recoveringAndroid = state.session?.platform === 'android' && state.session?.connection === 'wifi' && ['waiting', 'unknown', 'error'].includes(state.session?.status);
   $('#wifi-pair-button').disabled = $('#wifi-connect-button').disabled = busy || (Boolean(state.session) && !recoveringAndroid) || mode !== 'wifi';
@@ -620,6 +624,7 @@ document.querySelectorAll('[data-connection]').forEach(button => {
   button.onclick = () => button.dataset.connection === 'wifi' && handoffPhone() ? switchToWifi() : runOperation(() => api.setConnection(button.dataset.connection));
 });
 $('#enable-iphone-wifi').onclick = () => runOperation(() => api.connectWifi({platform: 'ios', deviceId: selectedDeviceId}), 'Wi-Fi enabled. Choose Wi-Fi above to find your iPhone.');
+$('#export-iphone-pairing').onclick = async () => { const result = await runOperation(() => api.exportPairing(selectedDeviceId)); if (result?.saved) notify(result.message); };
 $('#wifi-pair-form').onsubmit = async event => {
   event.preventDefault();
   const code = $('#wifi-pair-code').value;

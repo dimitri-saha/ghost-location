@@ -191,6 +191,10 @@ export class IosAdapter {
     if (device.connection !== 'usb') throw new Error('Connect this iPhone by USB to enable Wi-Fi.');
     return this.request('enable-wifi', this.deviceParams(device), 60_000);
   }
+  async exportPairing(device) {
+    if (device.connection !== 'usb') throw new Error('Connect this iPhone by USB to create its pairing file.');
+    return this.request('export-pairing', this.deviceParams(device), 180000);
+  }
   async prepare(device) { return this.request('prepare', this.deviceParams(device), 180000); }
   async set(device, { latitude, longitude, sessionId = null, reconnecting = false }) {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {

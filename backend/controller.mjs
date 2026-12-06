@@ -262,6 +262,14 @@ export class Controller extends EventEmitter {
       await this.scan();
     });
   }
+  async exportPairing(id) {
+    return this.exclusive(async () => {
+      if (this.state.session) throw new Error('Restore the current location before creating a pairing file.');
+      const device = this.device(id);
+      if (device.platform !== 'ios') throw new Error('Pairing files are for iPhone.');
+      return this.adapters.ios.exportPairing(device);
+    });
+  }
   async prepareDevice(id) {
     return this.exclusive(async () => {
       const device = this.device(id);

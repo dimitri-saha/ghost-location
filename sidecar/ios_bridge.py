@@ -11,6 +11,7 @@ import importlib.metadata
 import json
 import logging
 import math
+import plistlib
 import re
 import sys
 
@@ -154,6 +155,15 @@ class Bridge:
             await lockdown.save_pair_record()
             await lockdown.set_enable_wifi_connections(True)
         return {"enabled": True, "message": "Wi-Fi enabled. Keep both devices on the same network, then choose Wi-Fi in Ghost."}
+
+    async def export_pairing(self, udid):
+        """Pair over USB, mount developer services, and return the record the Ghost iPhone app imports."""
+        await self.enable_wifi(udid)  # the phone's own lockdownd only accepts network sessions when this is on
+        await self.prepare(udid)
+        async with await usb_lockdown(udid) as lockdown:
+            record = {**lockdown.pair_record, "UDID": lockdown.udid}
+        return {"pairingFile": plistlib.dumps(record).decode(),
+                "message": "Pairing file created. Import it in the Ghost iPhone app. Keep it private: it grants developer access to this phone."}
 
     async def prepare(self, udid):
         async with await connection_lockdown(udid, autopair=True) as lockdown:
@@ -320,6 +330,8 @@ class Bridge:
         async with self.lock:
             if method == "enable-wifi":
                 return await self.enable_wifi(params.get("udid"))
+            if method == "export-pairing":
+                return await self.export_pairing(params.get("udid"))
             if method == "prepare":
                 return await self.prepare(params.get("udid"))
             if method == "set":
