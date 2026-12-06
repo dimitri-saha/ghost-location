@@ -2,6 +2,9 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { place, text, geocoderUrl } from './validation.mjs';
 import { Router, measurePath, pointAlong, ROUTE_SPEED_MPS } from './routing.mjs';
+import { distanceAtTime } from './drive.mjs';
+
+const DRIVING_MESSAGE = 'Driving at road speeds, slowing for turns and stops. Sending a location every second.';
 
 const REPLACEABLE_SESSION_STATUSES = new Set(['unknown', 'waiting', 'error']);
 const USABLE_REPLACEMENT_STATES = new Set(['ready', 'setup-required']);
@@ -186,7 +189,7 @@ export class Controller extends EventEmitter {
       const resumeMotion = () => {
         if (wasRunning && this.state.route?.status === 'paused' && this.state.session?.status === 'active' && !this.closing && !this.suspended) {
           this.state.route.status = 'running';
-          this.state.route.message = 'Following the road at 45 mph. Sending a location every second.';
+          this.state.route.message = DRIVING_MESSAGE;
           this.routeStepAt = this.clock(); this.scheduleRouteTick();
         }
       };
@@ -262,6 +265,14 @@ export class Controller extends EventEmitter {
       await this.scan();
     });
   }
+  async exportPairing(id) {
+    return this.exclusive(async () => {
+      if (this.state.session) throw new Error('Restore the current location before creating a pairing file.');
+      const device = this.device(id);
+      if (device.platform !== 'ios') throw new Error('Pairing files are for iPhone.');
+      return this.adapters.ios.exportPairing(device);
+    });
+  }
   async prepareDevice(id) {
     return this.exclusive(async () => {
       const device = this.device(id);
@@ -292,7 +303,7 @@ export class Controller extends EventEmitter {
       // Journal before device mutation, so a crash cannot discard an unresolved session.
       try { await this.persist(); }
       catch (error) { this.state.session = previous; throw error; }
-      this.state.route = route ? { id: route.id, deviceId: device.id, status: 'starting', speedMph: 45, distanceMeters: route.distanceMeters, traveledMeters: 0, remainingSeconds: route.durationSeconds, point, message: 'Sending the route start to your phone…' } : null;
+      this.state.route = route ? { id: route.id, deviceId: device.id, status: 'starting', speedMph: 0, distanceMeters: route.distanceMeters, traveledMeters: 0, elapsedSeconds: 0, durationSeconds: route.durationSeconds, remainingSeconds: route.durationSeconds, point, message: 'Sending the route start to your phone…' } : null;
       this.notify();
       this.resumeSessionId = wasLive ? current.id : null;
       this.retryAt = 0; this.retryAttempts = 0;
@@ -446,7 +457,7 @@ export class Controller extends EventEmitter {
     await this.applyLocation({ deviceId, ...pointAlong(this.routePath, 0), label: `Route to ${route.waypoints.at(-1).label}` }, route);
     if (this.closing || this.suspended || this.state.session?.status !== 'active' || this.state.route?.status !== 'starting') return this.snapshot();
     this.state.route.status = 'running';
-    this.state.route.message = 'Following the road at 45 mph. Sending a location every second.';
+    this.state.route.message = DRIVING_MESSAGE;
     this.routeStepAt = this.clock();
     this.scheduleRouteTick(); this.notify(); return this.snapshot();
   }
@@ -479,7 +490,7 @@ export class Controller extends EventEmitter {
           await this.sessionEnded({ deviceId: current.deviceId, sessionId: current.id, error: error.message }); throw error;
         }
       }
-      route.status = 'running'; route.message = 'Following the road at 45 mph. Sending a location every second.';
+      route.status = 'running'; route.message = DRIVING_MESSAGE;
       this.routeStepAt = this.clock(); this.scheduleRouteTick();
     });
   }
@@ -505,12 +516,17 @@ export class Controller extends EventEmitter {
     const operation = async () => {
       try {
         const device = this.device(current.deviceId);
-        const distance = Math.min(route.distanceMeters, route.traveledMeters + ROUTE_SPEED_MPS * elapsed / 1000);
+        const seconds = (route.elapsedSeconds || 0) + elapsed / 1000;
+        // Plans without a timeline (older or test plans) move at the fixed fallback speed.
+        const timeline = this.plannedRoute?.id === route.id ? this.plannedRoute.timeline : null;
+        const distance = Math.min(route.distanceMeters, timeline ? distanceAtTime(timeline, seconds) : seconds * ROUTE_SPEED_MPS);
         const point = pointAlong(this.routePath, distance);
         // Record the attempted point before sending. Recovery holds this point;
         // it never advances the route while transport state is uncertain.
         Object.assign(current, point);
-        Object.assign(route, { point, traveledMeters: distance, remainingSeconds: (route.distanceMeters - distance) / ROUTE_SPEED_MPS });
+        const speedMph = Math.round((distance - route.traveledMeters) / (elapsed / 1000) / 0.44704);
+        const remainingSeconds = timeline ? Math.max(0, timeline.t.at(-1) - seconds) : (route.distanceMeters - distance) / ROUTE_SPEED_MPS;
+        Object.assign(route, { point, traveledMeters: distance, elapsedSeconds: seconds, speedMph, remainingSeconds });
         const adapter = this.adapters[device.platform];
         const result = await (adapter.update ? adapter.update(device, { ...point, sessionId: current.id }) : adapter.set(device, { ...point, sessionId: current.id }));
         if (this.state.session !== current || current.status !== 'active' || this.closing) return;

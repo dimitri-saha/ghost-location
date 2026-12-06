@@ -5,8 +5,8 @@ place, drop a pin, or enter coordinates, then explicitly apply it to your select
 phone. Windows and macOS share one interface and use the appropriate iPhone or
 Android adapter.
 
-Current version: **0.1.7**. See [CHANGELOG.md](CHANGELOG.md) for the onboarding,
-interface, Android cleanup, Windows packaging, recovery-record, and reconnection changes.
+Current version: **0.1.8**: routes now drive at each street's speed and stop at stop signs and lights, and an
+iPhone companion app sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
 
 ![Ghost following an example road route in Chicago](docs/images/ghost-route.png)
 
@@ -14,7 +14,8 @@ interface, Android cleanup, Windows packaging, recovery-record, and reconnection
 
 ## Download and install
 
-Get [Ghost 0.1.7 for Mac or Windows](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7).
+Get [Ghost 0.1.8 for Mac](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8) (`Ghost-0.1.8-mac-arm64.dmg`, for Macs with an Apple chip).
+Intel Mac and Windows installers for 0.1.8 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
 The downloads include the phone runtimes. No programming tools or Ghost account are needed. These early releases are unsigned; the guide explains opening them and the limits of current device testing.
@@ -22,7 +23,8 @@ The downloads include the phone runtimes. No programming tools or Ghost account 
 ## Features
 
 
-- Road routes through up to 12 stops, 45 mph movement, one-second updates, Pause and Resume.
+- Road routes through up to 12 stops with realistic driving: each street's typical speed, slowing for turns, stopping at stop signs and traffic lights, smooth acceleration and braking. One-second updates, Pause and Resume.
+- An iPhone companion app (`ios/`) that sets the phone's location on its own, without a computer connected. See [Use it without a computer](#use-it-without-a-computer-iphone).
 - Interactive map, manual place search, draggable pin, and latitude/longitude input.
 - First-run Mac/Windows and iPhone/Android survey with a checklist tailored to all four USB configurations.
 - Saved places and recent selections stored locally.
@@ -142,8 +144,13 @@ moves the selected phone to the first road point and begins playback.
 Ghost uses the open-source [OSRM](https://github.com/Project-OSRM/osrm-backend)
 routing service with OpenStreetMap roads. Pins snap to roads within 1 km; if no
 connected driving route exists, planning fails instead of drawing a straight line.
-The speed is fixed at **45 mph (20.1168 m/s)** along the full geometry, irrespective
-of traffic or speed limits. Location commands run every second in the desktop
+Speed follows each street's typical speed from OSRM (kept between 10 and 90 mph), so side
+streets run slower than main roads. Ghost slows to about 12 mph for turns (less for sharp turns
+and U-turns), comes to a full stop at stop signs for 2–4 seconds, and at traffic lights either
+drives through (about half the time) or waits 5–40 seconds. Stop signs and lights come from
+OpenStreetMap through the public Overpass API. That lookup is best effort: if Overpass is busy,
+or the trip spans more than about 0.3° (roughly 20 miles), the route still plays at street speeds
+and the planner shows "stop signs unavailable". Each block varies slightly so no two drives match. Location commands run every second in the desktop
 backend, including while the window is minimized. The blue dot shows the last
 sent point, not an independently measured phone position. Android reuses Appium
 Settings' immediate update on each new target; its idle heartbeat remains two seconds.
@@ -159,12 +166,41 @@ Route geometry and progress stay in memory. Restarting Ghost does not resume a
 route; it keeps the existing recovery record for Retry or Restore. Restore before
 editing an active route or changing phones.
 
+## Use it without a computer (iPhone)
+
+The iPhone companion app in [`ios/`](ios/) changes the location from the phone itself, so the
+computer is needed only for setup. It works like getblurme.com: the free **LocalDevVPN** app
+lets the phone reach its own developer services, and the [idevice](https://github.com/jkcoxson/idevice)
+library sends the location. It has place search, multi-stop routes with the same realistic
+driving as the desktop app, saved places, and keeps running in the background.
+
+Apple doesn't allow this app on the App Store, so each person installs it with Xcode on a Mac
+using their own free Apple Account:
+
+1. Clone this repo, run `ios/scripts/fetch-idevice.sh`, and open `ios/GhostCompanion.xcodeproj`.
+2. Under **Signing & Capabilities**, pick your team and change the bundle identifier from
+   `com.example.ghost-companion` to your own. Connect the iPhone and press **Run**. Turn on
+   Developer Mode on the phone if asked, and trust your profile under **Settings → General → VPN & Device Management**.
+3. In the Ghost desktop app, connect the iPhone by USB, open **Connection → Manual setup** and
+   choose **Create iPhone pairing file**. AirDrop the file to the phone and import it in the app.
+4. Install **LocalDevVPN** from the App Store and turn it on. Unplug the cable, tap the map,
+   and choose **Set location**.
+
+Limits:
+- With a free Apple Account the install expires after 7 days; press **Run** in Xcode again to renew it.
+- After the iPhone restarts, create a new pairing file (step 3).
+- The pairing file grants developer access to the phone. Don't share it.
+- The companion app hasn't been tested on a physical iPhone yet. Please report what you find.
+
+More detail: [ios/README.md](ios/README.md).
+
 ## Maps, search, and privacy
 
 Search sends your submitted text to the configured Photon provider. Viewing the map
 requests tiles from OpenStreetMap. Device identifiers and saved/session coordinates
 stay in the local application settings file. Planning a route sends the chosen
-stop coordinates (without device identifiers) to the public OSRM service. Route
+stop coordinates (without device identifiers) to the public OSRM service, and the route's
+bounding box to a public Overpass server to look up stop signs and lights. Route
 playback itself makes no routing-service requests. Search is rate-limited and cached for
 the running app; there is no autocomplete, background geocoding, or offline tile
 download. Pin and coordinate selection remain available if search fails.
@@ -195,8 +231,8 @@ device runtimes. Release installers are unsigned. Signing/notarization credentia
 for a trusted macOS launch and a recognized Windows publisher.
 No publishing or repository upload is performed by these commands.
 
-For v0.1.7, a macOS arm64 build produces `Ghost-0.1.7-mac-arm64.dmg` and
-`Ghost-0.1.7-mac-arm64.zip` in `release/`.
+For v0.1.8, a macOS arm64 build produces `Ghost-0.1.8-mac-arm64.dmg` and
+`Ghost-0.1.8-mac-arm64.zip` in `release/`.
 
 ### Native CI builds
 

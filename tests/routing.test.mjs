@@ -35,10 +35,15 @@ test('OSRM requests ordered driving stops and full geometry only on explicit pla
   assert.match(url.pathname, /driving\/0,0;0.001,0.001/);
   assert.equal(url.searchParams.get('overview'), 'full');
   assert.equal(url.searchParams.get('geometries'), 'geojson');
+  assert.equal(url.searchParams.get('steps'), 'true');
+  assert.equal(url.searchParams.get('annotations'), 'distance,duration');
   assert.equal(result.distanceMeters, path.distanceMeters);
-  close(result.durationSeconds, path.distanceMeters / ROUTE_SPEED_MPS);
+  // No speeds in this response: the fallback speed, plus time to speed up and slow down.
+  assert.ok(result.durationSeconds > path.distanceMeters / ROUTE_SPEED_MPS);
+  assert.equal(calls[1][1].method, 'POST');  // stop-sign lookup
+  const planned = calls.length;
   await assert.rejects(router.plan(plan.waypoints), /Wait a second/);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, planned);
 });
 test('no-route, HTTP, malformed response and invalid stops fail without a straight-line fallback', async () => {
   for (const response of [new Response('', {status: 503}), new Response('{'), new Response(JSON.stringify({code: 'NoRoute'})), new Response(JSON.stringify({code: 'Ok', routes: [{geometry: {type: 'LineString', coordinates: [[0, 0], [0, 91]]}}]}))]) {
@@ -46,6 +51,47 @@ test('no-route, HTTP, malformed response and invalid stops fail without a straig
   }
   const router = new Router({fetcher: () => assert.fail('Invalid stops reached the network')});
   for (const stops of [null, [], [plan.waypoints[0]], Array(13).fill(plan.waypoints[0]), [{latitude: 91, longitude: 0}, plan.waypoints[1]]]) await assert.rejects(router.plan(stops));
+});
+
+// A 1 km road east along the equator, OSRM-shaped with per-segment speeds and one left turn at 500 m.
+const road = measurePath([[0, 0], [0.0045, 0], [0.009, 0]]);
+const osrm = (speeds) => ({code: 'Ok', routes: [{distance: road.distanceMeters, duration: 100, geometry: {type: 'LineString', coordinates: road.coordinates},
+  legs: [{annotation: {distance: [road.cumulative[1], road.distanceMeters - road.cumulative[1]], duration: speeds.map((v, i) => (i ? road.distanceMeters - road.cumulative[1] : road.cumulative[1]) / v)},
+    steps: [{maneuver: {type: 'depart', location: [0, 0]}}, {maneuver: {type: 'turn', modifier: 'left', location: [0.0045, 0]}}, {maneuver: {type: 'arrive', location: [0.009, 0]}}]}]}]});
+const roadRouter = (speeds, overpass) => new Router({now: () => 1000, random: () => 0.5, fetcher: async (url) =>
+  String(url).includes('overpass') ? overpass() : new Response(JSON.stringify(osrm(speeds)))});
+const stops = [{latitude: 0, longitude: 0}, {latitude: 0, longitude: 0.009}];
+
+test('drive timeline follows road speeds, slows for turns and halts at stops', async () => {
+  const { buildTimeline, distanceAtTime } = await import('../backend/drive.mjs');
+  const flat = buildTimeline({distanceMeters: 1000, speedAt: () => 10, random: () => 0.5});
+  const turning = buildTimeline({distanceMeters: 1000, speedAt: () => 10, slowZones: [{distance: 500, speed: 3}], random: () => 0.5});
+  const stopping = buildTimeline({distanceMeters: 1000, speedAt: () => 10, stops: [{distance: 500, seconds: 20}], random: () => 0.5});
+  const total = tl => tl.t.at(-1);
+  assert.ok(total(flat) > 1000 / 10.25 && total(flat) < 1000 / 10.25 + 15, 'about the road speed plus acceleration');
+  assert.ok(total(turning) > total(flat) + 2, 'the turn costs time');
+  assert.ok(total(stopping) > total(flat) + 22, 'the stop adds its wait plus braking and pulling away');
+  let previous = -1;
+  for (let s = 0; s <= total(stopping); s += 0.5) { const d = distanceAtTime(stopping, s); assert.ok(d >= previous); previous = d; }
+  assert.equal(distanceAtTime(stopping, 1e9), 1000);
+  const halfway = stopping.t[stopping.d.indexOf(500)];
+  close(distanceAtTime(stopping, halfway + 10), 500, 1e-9);  // still waiting at the stop
+});
+
+test('router uses per-street speeds, and stop signs and lights from OpenStreetMap', async () => {
+  const none = () => new Response(JSON.stringify({elements: []}));
+  const slow = await roadRouter([5, 5], none).plan(stops), fast = await roadRouter([25, 25], none).plan(stops);
+  assert.ok(slow.durationSeconds > fast.durationSeconds * 2, 'residential-speed streets take longer');
+  assert.equal(slow.controlsKnown, true); assert.equal(slow.stopSigns, 0);
+  const controls = () => new Response(JSON.stringify({elements: [
+    {lat: 0.00005, lon: 0.002, tags: {highway: 'stop'}}, {lat: 0, lon: 0.00205, tags: {highway: 'stop'}},  // same junction: merged
+    {lat: 0, lon: 0.007, tags: {highway: 'traffic_signals'}}, {lat: 0.01, lon: 0.007, tags: {highway: 'stop'}}]}));  // last is off the route
+  const stopped = await roadRouter([25, 25], controls).plan(stops);
+  assert.equal(stopped.stopSigns, 1); assert.equal(stopped.trafficSignals, 1);
+  assert.ok(stopped.durationSeconds > fast.durationSeconds + 2, 'the stop sign costs time');
+  const offline = await roadRouter([25, 25], () => new Response('busy', {status: 502})).plan(stops);
+  assert.equal(offline.controlsKnown, false);
+  close(offline.durationSeconds, fast.durationSeconds, 1e-9);  // lookup failure still plans the drive
 });
 
 async function fixture(t, platform = 'ios', connection = 'usb') {

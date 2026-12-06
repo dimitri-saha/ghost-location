@@ -22,3 +22,6 @@ artifacts/
 .env
 .env.*
 !.env.example
+ios/Frameworks/
+ios/build/
+xcuserdata/

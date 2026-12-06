@@ -4,13 +4,13 @@ Ghost runs on your computer and sends simulated locations to a phone over a USB 
 
 ## Download and open
 
-Download **Ghost 0.1.7** from [GitHub Releases](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or use the [Publik installation guide](https://publikhq.com/ghost/install).
+Download **Ghost 0.1.8** from [GitHub Releases](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8).
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.7-mac-arm64.dmg` |
-| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` |
-| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` |
+| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.8-mac-arm64.dmg` from [0.1.8](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8) |
+| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.8 not built yet) |
+| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.8 not built yet) |
 
 On Mac, **Apple menu → About This Mac** identifies the chip. On Windows, look at **Settings → System → About → System type**. Windows ARM and Linux are not release targets. Native builds are checked on macOS 15 and Windows Server 2025; other OS versions have not been rehearsed.
 
@@ -80,8 +80,8 @@ Ghost displays command acknowledgements on iPhone and helper readbacks on Androi
 1. Select **Route**. Search or drop a pin for the start, then click **Add selected pin to route**.
 2. Add a destination the same way. You can add up to 12 stops, in travel order.
 3. Click **Plan road route**. Inspect the road line and distance before starting. Pins may snap to nearby roads; disconnected roads fail planning.
-4. Click **Start route · 45 mph**. The phone moves to the first road point, then follows the route at **45 mph**. Ghost sends a new target every **one second**.
-5. **Pause route** holds the current point; **Resume route · 45 mph** continues. Arrival holds the destination. Check motion in the phone's map as well as Ghost's blue dot.
+4. Click **Start route**. The phone moves to the first road point, then follows the route at each street's typical speed, slowing for turns and stopping at stop signs and lights. Ghost sends a new target every **one second**.
+5. **Pause route** holds the current point; **Resume route** continues. Arrival holds the destination. Check motion in the phone's map as well as Ghost's blue dot.
 6. Click **Restore real location** when finished. Allow the phone's map a moment to refresh before unplugging.
 
 The speed is constant, regardless of road limits or traffic. The blue dot represents the last sent point. Keep Ghost running, the cable connected, and the computer awake. Minimizing Ghost does not stop playback. Unplugging, sleep, or slow updates pause movement; reconnect the same phone and press **Resume**. Restarting Ghost does not recover route geometry.
@@ -94,7 +94,7 @@ The speed is constant, regardless of road limits or traffic. The blue dot repres
 | Setup needed | Click Prepare while online. Complete Developer Mode or the mock-location selection on the phone. |
 | Location jumps back / acknowledgements stop | Keep the computer awake. Check USB, reconnect the same phone, and use Retry or Resume. Confirm the result in the phone's map. |
 | New phone blocked by an active session | Restore the previous session first. Old unresolved records are cleared when another usable phone appears; clearing a record does not restore the absent phone. |
-| No Route tab | Open the installed Ghost 0.1.7 desktop app. A stale running copy must be quit and reopened; normal quit attempts to restore its active phone first. A browser preview cannot control USB phones. |
+| No Route tab | Open the installed Ghost desktop app (0.1.7 or newer). A stale running copy must be quit and reopened; normal quit attempts to restore its active phone first. A browser preview cannot control USB phones. |
 | Search or route planning fails | Check internet access. Try coordinates or a map pin. Public Photon, OSRM, and map services can be unavailable. Route planning needs reachable driving roads. |
 | Restore failed after unplugging | Reconnect the same phone and click Restore. Do not assume unplugging restored it. If iPhone simulation remains stuck, restart the iPhone. |
 | Android keeps the simulated point | Reconnect and Restore. If needed, stop Appium Settings on the phone and set Select mock location app to None, then refresh the phone's map. |
@@ -105,7 +105,7 @@ Ghost has no account or telemetry. Device identifiers, saved places, and a recov
 
 Mac → iPhone has been used successfully on a physical phone. Windows → iPhone, Windows → Android, and Mac → Android have software/adapter coverage; they have **not all been verified with physical USB phones**. Native installer builds are separate from end-to-end phone compatibility. See [validation](docs/validation.md) and the [hardware test matrix](docs/hardware-test-matrix.md).
 
-For help, [open an issue](https://github.com/Blueturboguy07/ghost-location/issues) with the Ghost version, computer OS/processor, phone OS, and exact error. Remove phone identifiers and private locations from logs and screenshots.
+For help, [open an issue](https://github.com/dimitri-saha/ghost-location/issues) with the Ghost version, computer OS/processor, phone OS, and exact error. Remove phone identifiers and private locations from logs and screenshots.
 
 ## Connect over the same Wi-Fi network (0.1.7)
 
@@ -140,6 +140,6 @@ If the connection drops, check Wireless debugging and reconnect with its current
 
 Allow Ghost and its bundled device tools through local-network/firewall prompts. Guest networks, client isolation and VPNs can block local discovery. Use the same ordinary Wi-Fi network for both devices. To remove trust later, forget the computer in Android's Wireless debugging settings, or disable Wi-Fi visibility in Finder/Apple Devices for iPhone.
 
-Routes still request updates every second at 45 mph; slow or lost connections pause the route instead of jumping ahead. Fixed iPhone locations keep the one-second acknowledged refresh loop; Android's helper refreshes a fixed location every two seconds. Restore before disconnecting. Wi-Fi loss, sleep or a closed app cannot guarantee immediate restoration; reconnect the phone and use Restore, or restart it.
+Routes still request updates every second at road speeds; slow or lost connections pause the route instead of jumping ahead. Fixed iPhone locations keep the one-second acknowledged refresh loop; Android's helper refreshes a fixed location every two seconds. Restore before disconnecting. Wi-Fi loss, sleep or a closed app cannot guarantee immediate restoration; reconnect the phone and use Restore, or restart it.
 
 Wi-Fi has automated adapter, transport-selection, pairing, identity, refresh and UI coverage. It has **not yet been verified end to end on physical phones on either host OS**. The working Mac → iPhone USB result does not establish Wi-Fi compatibility on a specific phone/network.
