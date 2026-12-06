@@ -5,8 +5,8 @@ place, drop a pin, or enter coordinates, then explicitly apply it to your select
 phone. Windows and macOS share one interface and use the appropriate iPhone or
 Android adapter.
 
-Current version: **0.1.8**: routes now drive at each street's speed and stop at stop signs and lights, and an
-iPhone companion app sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.1.9**: routes drive at each street's speed and stop at stop signs and lights, and the
+Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
 
 ![Ghost following an example road route in Chicago](docs/images/ghost-route.png)
 
@@ -14,8 +14,8 @@ iPhone companion app sets the location with no computer connected. See [CHANGELO
 
 ## Download and install
 
-Get [Ghost 0.1.8 for Mac](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8) (`Ghost-0.1.8-mac-arm64.dmg`, for Macs with an Apple chip).
-Intel Mac and Windows installers for 0.1.8 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
+Get [Ghost 0.1.9 for Mac](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9) (`Ghost-0.1.9-mac-arm64.dmg`, for Macs with an Apple chip).
+Intel Mac and Windows installers for 0.1.9 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
 The downloads include the phone runtimes. No programming tools or Ghost account are needed. These early releases are unsigned; the guide explains opening them and the limits of current device testing.
@@ -24,7 +24,7 @@ The downloads include the phone runtimes. No programming tools or Ghost account 
 
 
 - Road routes through up to 12 stops with realistic driving: each street's typical speed, slowing for turns, stopping at stop signs and traffic lights, smooth acceleration and braking. One-second updates, Pause and Resume.
-- An iPhone companion app (`ios/`) that sets the phone's location on its own, without a computer connected. See [Use it without a computer](#use-it-without-a-computer-iphone).
+- A Ghost iPhone app that sets the location from the phone itself, without a computer connected. Get it from the **iPhone app** button in the Mac app. See [Use it without a computer](#use-it-without-a-computer-iphone).
 - Interactive map, manual place search, draggable pin, and latitude/longitude input.
 - First-run Mac/Windows and iPhone/Android survey with a checklist tailored to all four USB configurations.
 - Saved places and recent selections stored locally.
@@ -168,31 +168,39 @@ editing an active route or changing phones.
 
 ## Use it without a computer (iPhone)
 
-The iPhone companion app in [`ios/`](ios/) changes the location from the phone itself, so the
-computer is needed only for setup. It works like getblurme.com: the free **LocalDevVPN** app
-lets the phone reach its own developer services, and the [idevice](https://github.com/jkcoxson/idevice)
-library sends the location. It has place search, multi-stop routes with the same realistic
-driving as the desktop app, saved places, and keeps running in the background.
+The Ghost iPhone app changes your location from the phone itself, so the computer is
+only needed once for setup. Everything starts in the Mac app: click **iPhone app** in the
+toolbar and follow the four steps there.
 
-Apple doesn't allow this app on the App Store, so each person installs it with Xcode on a Mac
-using their own free Apple Account:
+1. **Save the iPhone app.** The Mac app saves `Ghost.ipa` for you. (On Windows, Ghost opens
+   the release page instead; download `Ghost.ipa` there.) Apple doesn't allow apps like
+   this on the App Store, so you install it yourself.
+2. **Install it with a free sideloading app** that signs it with your own Apple Account:
+   [SideStore](https://sidestore.io) (renews from the phone, no computer after setup),
+   [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) (Mac or Windows).
+   Choose `Ghost.ipa` when it asks for an app. On the iPhone, turn on Developer Mode if asked
+   and trust your Apple Account under **Settings → General → VPN & Device Management**.
+3. **Create a pairing file.** Connect the iPhone by cable, choose it in Ghost's Phone menu,
+   and click **Create pairing file**. AirDrop the file to the iPhone (it saves to Files),
+   then tap **Import pairing file** in the Ghost iPhone app.
+4. **Turn on LocalDevVPN.** Install the free LocalDevVPN app from the App Store and turn it
+   on. Unplug the cable, tap the map in Ghost and choose **Set location**.
 
-1. Clone this repo, run `ios/scripts/fetch-idevice.sh`, and open `ios/GhostCompanion.xcodeproj`.
-2. Under **Signing & Capabilities**, pick your team and change the bundle identifier from
-   `com.example.ghost-companion` to your own. Connect the iPhone and press **Run**. Turn on
-   Developer Mode on the phone if asked, and trust your profile under **Settings → General → VPN & Device Management**.
-3. In the Ghost desktop app, connect the iPhone by USB, open **Connection → Manual setup** and
-   choose **Create iPhone pairing file**. AirDrop the file to the phone and import it in the app.
-4. Install **LocalDevVPN** from the App Store and turn it on. Unplug the cable, tap the map,
-   and choose **Set location**.
+The iPhone app has place search, multi-stop routes with the same realistic driving as the
+Mac app, saved places, and keeps running in the background. It works like getblurme.com:
+LocalDevVPN lets the phone reach its own developer services, and the
+[idevice](https://github.com/jkcoxson/idevice) library sends the location.
 
 Limits:
-- With a free Apple Account the install expires after 7 days; press **Run** in Xcode again to renew it.
-- After the iPhone restarts, create a new pairing file (step 3).
-- The pairing file grants developer access to the phone. Don't share it.
-- The companion app hasn't been tested on a physical iPhone yet. Please report what you find.
+- A free Apple Account install lasts 7 days; renew it in your sideloading app.
+- After the iPhone restarts, repeat step 3.
+- The pairing file gives developer access to the phone. Don't share it.
+- The iPhone app hasn't been tested on a physical iPhone, or with every sideloading app, yet.
+  Please report what you find.
 
-More detail: [ios/README.md](ios/README.md).
+Developers can build the app themselves: `ios/scripts/build-ipa.sh` makes the unsigned
+`Ghost.ipa`, or open `ios/GhostCompanion.xcodeproj` in Xcode and run it directly. See
+[ios/README.md](ios/README.md).
 
 ## Maps, search, and privacy
 
@@ -231,8 +239,8 @@ device runtimes. Release installers are unsigned. Signing/notarization credentia
 for a trusted macOS launch and a recognized Windows publisher.
 No publishing or repository upload is performed by these commands.
 
-For v0.1.8, a macOS arm64 build produces `Ghost-0.1.8-mac-arm64.dmg` and
-`Ghost-0.1.8-mac-arm64.zip` in `release/`.
+For v0.1.9, a macOS arm64 build produces `Ghost-0.1.9-mac-arm64.dmg` and
+`Ghost-0.1.9-mac-arm64.zip` in `release/`.
 
 ### Native CI builds
 

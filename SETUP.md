@@ -4,13 +4,15 @@ Ghost runs on your computer and sends simulated locations to a phone over a USB 
 
 ## Download and open
 
-Download **Ghost 0.1.8** from [GitHub Releases](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8).
+Download **Ghost 0.1.9** from [GitHub Releases](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9).
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.8-mac-arm64.dmg` from [0.1.8](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.8) |
-| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.8 not built yet) |
-| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.8 not built yet) |
+| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.9-mac-arm64.dmg` from [0.1.9](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9) |
+| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.9 not built yet) |
+| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.9 not built yet) |
+
+To use Ghost on your iPhone without a computer, install the Mac app first, then click **iPhone app** in its toolbar and follow the steps.
 
 On Mac, **Apple menu → About This Mac** identifies the chip. On Windows, look at **Settings → System → About → System type**. Windows ARM and Linux are not release targets. Native builds are checked on macOS 15 and Windows Server 2025; other OS versions have not been rehearsed.
 

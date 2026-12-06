@@ -40,6 +40,8 @@ export function createPreviewBridge() {
     pauseRoute: desktopOnly,
     resumeRoute: desktopOnly,
     installRuntime: desktopOnly,
+    saveIphoneApp: desktopOnly,
+    exportPairing: desktopOnly,
     searchPlaces: async () => { throw new Error('Place search is available in the desktop app. In this preview, click the map or enter coordinates to choose a place.'); },
     savePlace: async (place) => {
       const saved = { ...place, id: place.id || crypto.randomUUID() };

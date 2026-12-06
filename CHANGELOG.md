@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- The Mac app now includes the Ghost iPhone app. Click **iPhone app** in the toolbar for a four-step guide: save `Ghost.ipa`, install it with SideStore, AltStore or Sideloadly, create the pairing file, and turn on LocalDevVPN.
+- Add `ios/scripts/build-ipa.sh`, which builds the unsigned `Ghost.ipa`; Mac builds bundle it.
+- Rewrite the README and setup guide around the new flow.
+
 ## 0.1.8
 
 - Realistic route driving: each street's typical speed from OSRM instead of a flat 45 mph, slowing for turns, roundabouts and U-turns, smooth acceleration and braking.

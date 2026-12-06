@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol, net, session, dialog, Menu, shel
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { writeFile, copyFile } from 'node:fs/promises';
 import { Store } from '../backend/store.mjs';
 import { Controller } from '../backend/controller.mjs';
 import { Geocoder } from '../backend/geocoder.mjs';
@@ -11,6 +11,7 @@ import { AndroidAdapter } from '../backend/android.mjs';
 import { run } from '../backend/process.mjs';
 import { wifiStatus } from '../backend/network.mjs';
 
+const IPHONE_APP_URL = 'https://github.com/dimitri-saha/ghost-location/releases/latest';
 const rootPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const devUrl = !app.isPackaged && process.env.GHOST_DEV_URL === 'http://127.0.0.1:5173' ? process.env.GHOST_DEV_URL : null;
 if (!app.isPackaged) app.setPath('userData', process.env.GHOST_TEST_DATA || path.join(rootPath, '.ghost-dev'));
@@ -19,7 +20,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'ghost', privileges: { standard:
 
 let window, controller, poll, wakeLock, quitting = false, quitPending = false;
 const geocoder = new Geocoder();
-const allowedExternal = new Set(['github.com', 'developer.android.com', 'developer.apple.com', 'support.apple.com', 'www.openstreetmap.org', 'openstreetmap.org', 'photon.komoot.io', 'doronz88.github.io']);
+const allowedExternal = new Set(['github.com', 'sidestore.io', 'altstore.io', 'sideloadly.io', 'developer.android.com', 'developer.apple.com', 'support.apple.com', 'www.openstreetmap.org', 'openstreetmap.org', 'photon.komoot.io', 'doronz88.github.io']);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { window?.show(); window?.focus(); });
@@ -68,6 +69,17 @@ async function boot() {
       if (canceled || !filePath) return { saved: false };
       await writeFile(filePath, pairingFile, { mode: 0o600 });  // holds the private key for this phone's trust
       return { saved: true, message };
+    },
+    saveIphoneApp: async () => {
+      const ipa = path.join(options.resourcesPath, 'iphone', 'Ghost.ipa');
+      if (!existsSync(ipa)) {  // Windows builds can't build the iPhone app; it's on the release page
+        await shell.openExternal(IPHONE_APP_URL);
+        return { saved: false, message: 'Opened the download page in your browser. Download Ghost.ipa from the release.' };
+      }
+      const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: path.join(app.getPath('downloads'), 'Ghost.ipa'), filters: [{ name: 'iPhone app', extensions: ['ipa'] }] });
+      if (canceled || !filePath) return { saved: false };
+      await copyFile(ipa, filePath);
+      return { saved: true, message: 'Saved Ghost.ipa. Next, install it with SideStore, AltStore or Sideloadly.' };
     },
     applyLocation: value => controller.applyLocation(value),
     stopLocation: () => controller.stopLocation(),

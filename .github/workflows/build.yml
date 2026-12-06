@@ -60,6 +60,9 @@ jobs:
         run: npm run runtime:prepare
         env:
           GHOST_BUILD_PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Build the iPhone app bundled in the Mac app
+        if: matrix.platform == 'darwin'
+        run: ios/scripts/build-ipa.sh
       - name: Test adapters and sidecar
         run: npm test
       - name: Build unsigned installers without publishing
@@ -75,6 +78,7 @@ jobs:
             release/*.dmg
             release/*.zip
             release/*.exe
+            resources/iphone/Ghost.ipa
       - name: Upload build provenance and diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
