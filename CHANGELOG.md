@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Support iPhones on iOS 27, including the newest models: install Apple's Cryptex1 developer disk image over the secure tunnel. Fixes "KeyError: 'ApBoardID'" when creating a pairing file or connecting.
+- Fix "Ghost is damaged and can't be opened" after downloading: the Mac app is now properly signed (ad-hoc).
+- Update pymobiledevice3 to 11.70.0.
+- Numbered 0.2.0 so it doesn't share version numbers with the original project's 0.1.10–0.1.12.
+
 ## 0.1.9
 
 - The Mac app now includes the Ghost iPhone app. Click **iPhone app** in the toolbar for a four-step guide: save `Ghost.ipa`, install it with SideStore, AltStore or Sideloadly, create the pairing file, and turn on LocalDevVPN.

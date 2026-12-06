@@ -16,7 +16,7 @@ import re
 import sys
 
 PROTOCOL_VERSION = 1
-PINNED_VERSION = "11.12.4"
+PINNED_VERSION = "11.70.0"
 REFRESH_INTERVAL = 1.0
 LOCATION_ACK_TIMEOUT = 5.0
 PROTOCOL_OUT = sys.stdout
@@ -26,13 +26,15 @@ logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
 
 from packaging.version import Version
 from pymobiledevice3 import usbmux
-from pymobiledevice3.exceptions import AlreadyMountedError
+from pymobiledevice3.exceptions import AlreadyMountedError, NoSuchBuildIdentityError
 from pymobiledevice3.lockdown import create_using_usbmux, get_mobdev2_lockdowns
 from pymobiledevice3.remote import userspace_tunnel
 from pymobiledevice3.remote.tunnel_service import CoreDeviceTunnelProxy
 from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
 from pymobiledevice3.services.dvt.instruments.location_simulation import LocationSimulation
-from pymobiledevice3.services.mobile_image_mounter import PersonalizedImageMounter, fetch_personalized_ddi
+from pymobiledevice3.services.mobile_image_mounter import (
+    CRYPTEX_IMAGE_MIN_VERSION, PersonalizedImageMounter, auto_mount_personalized, fetch_personalized_ddi,
+)
 
 
 def emit(value):
@@ -84,7 +86,7 @@ async def strict_usb_provider(serial, autopair, remotepairing_fallback=False):
     try:
         if not lockdown.paired:
             raise RuntimeError("Unlock the iPhone and trust this computer first.")
-        return await CoreDeviceTunnelProxy.create(lockdown), lockdown
+        return userspace_tunnel.TunnelProvider(await CoreDeviceTunnelProxy.create(lockdown), lockdown)
     except BaseException:
         await lockdown.close()
         raise
@@ -173,13 +175,28 @@ class Bridge:
                 raise RuntimeError("This version requires iOS 17.4 or later.")
             if not await lockdown.get_developer_mode_status():
                 raise RuntimeError("Enable Developer Mode in Settings → Privacy & Security, restart, and confirm it.")
-            async with PersonalizedImageMounter(lockdown) as mounter:
-                if not await mounter.is_image_mounted("Personalized"):
-                    # Keep potentially slow first-run download off the session event loop.
-                    image, manifest, trustcache = await asyncio.to_thread(fetch_personalized_ddi)
+            cryptex = Version(lockdown.product_version) >= CRYPTEX_IMAGE_MIN_VERSION
+            if not cryptex:
+                await self.mount_personalized_dmg(lockdown)
+        if cryptex:
+            # iOS 27+ installs the device-agnostic Cryptex1 image over cryptexd, which needs the RSD tunnel;
+            # the older PersonalizedDMG lists only the boards known when it was built.
+            tunnel = userspace_tunnel.UserspaceRsdTunnel(serial=udid, autopair=False, remotepairing_fallback=False)
+            async with tunnel as rsd:
+                with suppress(AlreadyMountedError):
+                    await auto_mount_personalized(rsd)
+        return {"ready": True, "message": "iPhone developer services are ready."}
+
+    async def mount_personalized_dmg(self, lockdown):
+        async with PersonalizedImageMounter(lockdown) as mounter:
+            if not await mounter.is_image_mounted("Personalized"):
+                # Keep potentially slow first-run download off the session event loop.
+                image, manifest, trustcache = await asyncio.to_thread(fetch_personalized_ddi)
+                try:
                     with suppress(AlreadyMountedError):
                         await mounter.mount(image, manifest, trustcache)
-        return {"ready": True, "message": "iPhone developer services are ready."}
+                except NoSuchBuildIdentityError as error:
+                    raise RuntimeError(f"Apple's developer disk image doesn't support this iPhone model ({lockdown.product_type}, iOS {lockdown.product_version}) yet. Update Ghost and try again.") from error
 
     async def connect(self, udid):
         if self.transport_error:
@@ -223,7 +240,7 @@ class Bridge:
         return session
 
     def session_usable(self, session):
-        # _closed is pinned 11.12.4's immediate close flag; wait_disconnected()
+        # _closed is pinned 11.70.0's immediate close flag; wait_disconnected()
         # only completes after socket/channel cleanup, which can take seconds.
         return (self.session is session and session.get("valid", True) and
                 not getattr(getattr(session.get("dvt"), "dtx", None), "_closed", False) and

@@ -356,6 +356,44 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         record = bridge_module.plistlib.loads(result["pairingFile"].encode())
         self.assertEqual(record, {**lockdown.pair_record, "UDID": "phone"})
 
+    async def test_prepare_explains_an_unsupported_iphone_model(self):
+        bridge = bridge_module.Bridge()
+        lockdown = AsyncMock()
+        lockdown.paired = True
+        lockdown.product_version = "26.2"
+        lockdown.product_type = "iPhone99,1"
+        lockdown.get_developer_mode_status = AsyncMock(return_value=True)
+        lockdown.__aenter__.return_value = lockdown
+        mounter = AsyncMock()
+        mounter.__aenter__.return_value = mounter
+        mounter.is_image_mounted = AsyncMock(return_value=False)
+        mounter.mount = AsyncMock(side_effect=bridge_module.NoSuchBuildIdentityError("no manifest"))
+        with patch.object(bridge_module, "connection_lockdown", AsyncMock(return_value=lockdown)), \
+                patch.object(bridge_module, "PersonalizedImageMounter", return_value=mounter), \
+                patch.object(bridge_module, "fetch_personalized_ddi", return_value=("i", "m", "t")):
+            with self.assertRaisesRegex(RuntimeError, "doesn't support this iPhone model \\(iPhone99,1, iOS 26.2\\)"):
+                await bridge.prepare("phone")
+
+    async def test_prepare_installs_the_cryptex_image_over_the_tunnel_on_ios_27(self):
+        bridge = bridge_module.Bridge()
+        lockdown = AsyncMock()
+        lockdown.paired = True
+        lockdown.product_version = "27.0.1"
+        lockdown.get_developer_mode_status = AsyncMock(return_value=True)
+        lockdown.__aenter__.return_value = lockdown
+        rsd = object()
+        tunnel = AsyncMock()
+        tunnel.__aenter__.return_value = rsd
+        with patch.object(bridge_module, "connection_lockdown", AsyncMock(return_value=lockdown)), \
+                patch.object(bridge_module.userspace_tunnel, "UserspaceRsdTunnel", return_value=tunnel) as make_tunnel, \
+                patch.object(bridge_module, "auto_mount_personalized", AsyncMock(side_effect=bridge_module.AlreadyMountedError())) as mount, \
+                patch.object(bridge_module, "PersonalizedImageMounter") as dmg:
+            result = await bridge.prepare("phone")
+        self.assertTrue(result["ready"])
+        make_tunnel.assert_called_once_with(serial="phone", autopair=False, remotepairing_fallback=False)
+        mount.assert_awaited_once_with(rsd)
+        dmg.assert_not_called()
+
     async def test_enabling_wifi_preserves_same_phone_usb_stream(self):
         bridge, session, _ = self.connected_bridge(refresh_interval=0.005)
         lockdown = AsyncMock()
