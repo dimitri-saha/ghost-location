@@ -198,6 +198,11 @@ LocalDevVPN lets the phone reach its own developer services, and the
 
 Limits:
 - A free Apple Account install lasts 7 days; plug in and install it again with Sideloadly.
+- If Sideloadly says the development certificate limit is reached and asks to revoke a
+  certificate, choose **Yes**. A free Apple Account can only hold a few certificates; the one
+  it revokes usually came from Xcode, SideStore or another tool. Apps already installed keep
+  working until their 7 days are up. Stick to one install method, or the tools keep revoking
+  each other's certificates.
 - After the iPhone restarts, repeat step 3.
 - Setting a location needs the iPhone joined to a Wi-Fi network: iOS refuses the connection on
   cellular alone, even with Wi-Fi switched on. A location you set stays after Wi-Fi goes off.
