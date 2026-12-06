@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Fix "Socket(Os { code: 32, kind: BrokenPipe })" in the Ghost iPhone app. iOS 26.4 and later close developer connections that use the older lockdown pairing file, so **Create pairing file** now makes a Remote Pairing file (over USB, no prompt on the iPhone) and the iPhone app connects through Remote Pairing. Older pairing files still work on older iOS. If you saw this error, create a new pairing file and import it.
+
 ## 0.2.1
 
 - Fix **Create pairing file**, which failed with "The "data" argument must be of type string… Received undefined": the pairing file was created but dropped before the save dialog.

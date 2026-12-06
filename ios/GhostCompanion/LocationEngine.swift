@@ -63,19 +63,66 @@ final class LocationEngine {
     }
 
     private func open(pairingFile: Data, host: String) throws {
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        guard inet_pton(AF_INET, host, &address.sin_addr) == 1 else {
+            throw EngineError.device("Device address \(host) is not a valid IPv4 address.")
+        }
+        let (adapter, handshake) = try LocationEngine.isRemotePairing(pairingFile)
+            ? openRemotePairing(pairingFile, address: address)
+            : openLockdown(pairingFile, address: address)
+        teardown.append { adapter_free(adapter) }
+        teardown.append { rsd_handshake_free(handshake) }
+
+        var available = false
+        try check(rsd_service_available(handshake, "com.apple.instruments.dtservicehub", &available))
+        guard available else { throw EngineError.developerImageMissing }
+
+        var server: OpaquePointer?
+        try check(remote_server_connect_rsd(adapter, handshake, &server))
+        teardown.append { remote_server_free(server) }
+
+        var simulation: OpaquePointer?
+        try check(location_simulation_new(server, &simulation))
+        teardown.append { location_simulation_free(simulation) }
+
+        setLocation = { [unowned self] in try self.check(location_simulation_set(simulation, $0, $1)) }
+        clearLocation = { [unowned self] in try self.check(location_simulation_clear(simulation)) }
+    }
+
+    /// Ghost 0.2.2+ pairing files are RemotePairing (RPPairing) records: iOS 26.4+ closes
+    /// lockdown sessions that arrive over the network, so older lockdown records fail with "Broken pipe".
+    static func isRemotePairing(_ data: Data) -> Bool {
+        let record = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        return record?["identifier"] != nil && record?["private_key"] != nil
+    }
+
+    private func openRemotePairing(_ pairingFile: Data, address: sockaddr_in) throws -> (OpaquePointer?, OpaquePointer?) {
+        var pairing: OpaquePointer?
+        try pairingFile.withUnsafeBytes { bytes in
+            try check(rp_pairing_file_from_bytes(bytes.bindMemory(to: UInt8.self).baseAddress, UInt(bytes.count), &pairing))
+        }
+        defer { rp_pairing_file_free(pairing) }  // borrowed by the tunnel call
+        var address = address
+        address.sin_port = UInt16(49152).bigEndian  // remotepairingd's port, which LocalDevVPN routes back to this phone
+        var adapter: OpaquePointer?, handshake: OpaquePointer?
+        try check(withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                tunnel_create_rppairing($0, socklen_t(MemoryLayout<sockaddr_in>.size), "Ghost", pairing, nil, nil, &adapter, &handshake)
+            }
+        })
+        return (adapter, handshake)
+    }
+
+    private func openLockdown(_ pairingFile: Data, address: sockaddr_in) throws -> (OpaquePointer?, OpaquePointer?) {
         var pairing: OpaquePointer?
         try pairingFile.withUnsafeBytes { bytes in
             try check(idevice_pairing_file_from_bytes(bytes.bindMemory(to: UInt8.self).baseAddress, UInt(bytes.count), &pairing))
         }
 
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
+        var address = address
         address.sin_port = UInt16(LOCKDOWN_PORT).bigEndian
-        guard inet_pton(AF_INET, host, &address.sin_addr) == 1 else {
-            idevice_pairing_file_free(pairing)
-            throw EngineError.device("Device address \(host) is not a valid IPv4 address.")
-        }
 
         var provider: OpaquePointer?
         let providerError = withUnsafePointer(to: &address) {
@@ -94,28 +141,12 @@ final class LocationEngine {
 
         var adapter: OpaquePointer?
         try check(core_device_proxy_create_tcp_adapter(proxy, &adapter))  // consumes proxy
-        teardown.append { adapter_free(adapter) }
-
-        var stream: OpaquePointer?
-        try check(adapter_connect(adapter, rsdPort, &stream))
-        var handshake: OpaquePointer?
-        try check(rsd_handshake_new(stream, &handshake))  // consumes stream
-        teardown.append { rsd_handshake_free(handshake) }
-
-        var available = false
-        try check(rsd_service_available(handshake, "com.apple.instruments.dtservicehub", &available))
-        guard available else { throw EngineError.developerImageMissing }
-
-        var server: OpaquePointer?
-        try check(remote_server_connect_rsd(adapter, handshake, &server))
-        teardown.append { remote_server_free(server) }
-
-        var simulation: OpaquePointer?
-        try check(location_simulation_new(server, &simulation))
-        teardown.append { location_simulation_free(simulation) }
-
-        setLocation = { [unowned self] in try self.check(location_simulation_set(simulation, $0, $1)) }
-        clearLocation = { [unowned self] in try self.check(location_simulation_clear(simulation)) }
+        var stream: OpaquePointer?, handshake: OpaquePointer?
+        do {
+            try check(adapter_connect(adapter, rsdPort, &stream))
+            try check(rsd_handshake_new(stream, &handshake))  // consumes stream
+        } catch { adapter_free(adapter); throw error }
+        return (adapter, handshake)
     }
 #else
     func connect(pairingFile: Data, host: String) throws { throw EngineError.notBuilt }
