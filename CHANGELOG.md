@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Recommend Sideloadly for installing the iPhone app, with step-by-step instructions in the Mac app's **iPhone app** guide and the README. AltStore still works; SideStore is listed as optional because its Apple Account sign-in has been failing (ADI and 401 errors).
+
 ## 0.2.2
 
 - Fix "Socket(Os { code: 32, kind: BrokenPipe })" in the Ghost iPhone app. iOS 26.4 and later close developer connections that use the older lockdown pairing file, so **Create pairing file** now makes a Remote Pairing file (over USB, no prompt on the iPhone) and the iPhone app connects through Remote Pairing. Older pairing files still work on older iOS. If you saw this error, create a new pairing file and import it.
