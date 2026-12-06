@@ -11,7 +11,7 @@ import { AndroidAdapter } from '../backend/android.mjs';
 import { run } from '../backend/process.mjs';
 import { wifiStatus } from '../backend/network.mjs';
 
-const IPHONE_APP_URL = 'https://github.com/dimitri-saha/ghost-location/releases/latest';
+const IPHONE_APP_URL = 'https://github.com/sportfrenz/ghost-location/releases/latest';
 const rootPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const devUrl = !app.isPackaged && process.env.GHOST_DEV_URL === 'http://127.0.0.1:5173' ? process.env.GHOST_DEV_URL : null;
 if (!app.isPackaged) app.setPath('userData', process.env.GHOST_TEST_DATA || path.join(rootPath, '.ghost-dev'));

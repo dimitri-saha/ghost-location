@@ -4,11 +4,11 @@ Ghost runs on your computer and sends simulated locations to a phone over a USB 
 
 ## Download and open
 
-Download **Ghost 0.1.9** from [GitHub Releases](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9).
+Download **Ghost 0.1.9** from [GitHub Releases](https://github.com/sportfrenz/ghost-location/releases/tag/v0.1.9).
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.9-mac-arm64.dmg` from [0.1.9](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9) |
+| Mac with an Apple chip (M1 or newer) | `Ghost-0.1.9-mac-arm64.dmg` from [0.1.9](https://github.com/sportfrenz/ghost-location/releases/tag/v0.1.9) |
 | Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.9 not built yet) |
 | Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.1.9 not built yet) |
 
@@ -107,7 +107,7 @@ Ghost has no account or telemetry. Device identifiers, saved places, and a recov
 
 Mac → iPhone has been used successfully on a physical phone. Windows → iPhone, Windows → Android, and Mac → Android have software/adapter coverage; they have **not all been verified with physical USB phones**. Native installer builds are separate from end-to-end phone compatibility. See [validation](docs/validation.md) and the [hardware test matrix](docs/hardware-test-matrix.md).
 
-For help, [open an issue](https://github.com/dimitri-saha/ghost-location/issues) with the Ghost version, computer OS/processor, phone OS, and exact error. Remove phone identifiers and private locations from logs and screenshots.
+For help, [open an issue](https://github.com/sportfrenz/ghost-location/issues) with the Ghost version, computer OS/processor, phone OS, and exact error. Remove phone identifiers and private locations from logs and screenshots.
 
 ## Connect over the same Wi-Fi network (0.1.7)
 

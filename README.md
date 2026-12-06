@@ -14,7 +14,7 @@ Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the
 
 ## Download and install
 
-Get [Ghost 0.1.9 for Mac](https://github.com/dimitri-saha/ghost-location/releases/tag/v0.1.9) (`Ghost-0.1.9-mac-arm64.dmg`, for Macs with an Apple chip).
+Get [Ghost 0.1.9 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.1.9) (`Ghost-0.1.9-mac-arm64.dmg`, for Macs with an Apple chip).
 Intel Mac and Windows installers for 0.1.9 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
