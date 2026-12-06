@@ -5,7 +5,7 @@ place, drop a pin, or enter coordinates, then explicitly apply it to your select
 phone. Windows and macOS share one interface and use the appropriate iPhone or
 Android adapter.
 
-Current version: **0.2.1**: routes drive at each street's speed and stop at stop signs and lights, and the
+Current version: **0.2.2**: routes drive at each street's speed and stop at stop signs and lights, and the
 Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
 
 ![Ghost following an example road route in Chicago](docs/images/ghost-route.png)
@@ -14,8 +14,8 @@ Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the
 
 ## Download and install
 
-Get [Ghost 0.2.1 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.1) (`Ghost-0.2.1-mac-arm64.dmg`, for Macs with an Apple chip).
-Intel Mac and Windows installers for 0.2.1 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
+Get [Ghost 0.2.2 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.2) (`Ghost-0.2.2-mac-arm64.dmg`, for Macs with an Apple chip).
+Intel Mac and Windows installers for 0.2.2 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
 The downloads include the phone runtimes. No programming tools or Ghost account are needed. These early releases are unsigned; the guide explains opening them and the limits of current device testing.
@@ -184,7 +184,8 @@ toolbar and follow the four steps there.
    and click **Create pairing file**. AirDrop the file to the iPhone (it saves to Files),
    then tap **Import pairing file** in the Ghost iPhone app.
 4. **Turn on LocalDevVPN.** Install the free LocalDevVPN app from the App Store and turn it
-   on. Unplug the cable, tap the map in Ghost and choose **Set location**.
+   on. Make sure the iPhone is joined to a Wi-Fi network (any network or hotspot; it doesn't
+   have to be the Mac's). Unplug the cable, tap the map in Ghost and choose **Set location**.
 
 The iPhone app has place search, multi-stop routes with the same realistic driving as the
 Mac app, saved places, and keeps running in the background. It works like getblurme.com:
@@ -194,9 +195,14 @@ LocalDevVPN lets the phone reach its own developer services, and the
 Limits:
 - A free Apple Account install lasts 7 days; renew it in your sideloading app.
 - After the iPhone restarts, repeat step 3.
+- Setting a location needs the iPhone joined to a Wi-Fi network: iOS refuses the connection on
+  cellular alone, even with Wi-Fi switched on. A location you set stays after Wi-Fi goes off.
+  If the connection drops, Ghost holds the route and carries on once it's back on Wi-Fi.
+- After switching Wi-Fi networks, turn LocalDevVPN off and on.
 - The pairing file gives developer access to the phone. Don't share it.
-- The iPhone app hasn't been tested on a physical iPhone, or with every sideloading app, yet.
-  Please report what you find.
+- "Broken pipe" in the iPhone app means the pairing file was made by Ghost 0.2.1 or older. Create a new one with 0.2.2 or later and import it.
+- Tested on an iPhone 19,2 with iOS 27.0.1, installed from Xcode. Sideloading apps and iOS 26.3
+  or older haven't been tested yet. Please report what you find.
 
 Developers can build the app themselves: `ios/scripts/build-ipa.sh` makes the unsigned
 `Ghost.ipa`, or open `ios/GhostCompanion.xcodeproj` in Xcode and run it directly. See
@@ -239,8 +245,8 @@ device runtimes. Release installers are unsigned. Signing/notarization credentia
 for a trusted macOS launch and a recognized Windows publisher.
 No publishing or repository upload is performed by these commands.
 
-For v0.2.1, a macOS arm64 build produces `Ghost-0.2.1-mac-arm64.dmg` and
-`Ghost-0.2.1-mac-arm64.zip` in `release/`.
+For v0.2.2, a macOS arm64 build produces `Ghost-0.2.2-mac-arm64.dmg` and
+`Ghost-0.2.2-mac-arm64.zip` in `release/`.
 
 ### Native CI builds
 

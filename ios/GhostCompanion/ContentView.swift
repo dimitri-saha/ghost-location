@@ -213,7 +213,8 @@ struct ContentView: View {
         case .idle: !model.hasPairingFile ? "Create a pairing file in Ghost on your computer, then import it." : mode == .route ? "Tap the map or search to add stops." : "Choose a place on the map or search."
         case .working: "Working…"
         case .active:
-            if let route = model.route { route.finished ? "Route finished. Holding the last point." : route.running ? "Driving at road speeds." : "Route paused." }
+            if model.reconnecting { "Connection lost. Reconnecting when the iPhone is on Wi-Fi with LocalDevVPN on…" }
+            else if let route = model.route { route.finished ? "Route finished. Holding the last point." : route.running ? "Driving at road speeds." : "Route paused." }
             else { "Location set. Ghost keeps it while running in the background." }
         case .error(let message): message
         }
@@ -250,7 +251,7 @@ struct SettingsView: View {
                 Section {
                     TextField("Device address", text: $model.deviceHost).keyboardType(.decimalPad)
                 } header: { Text("Loopback VPN") } footer: {
-                    Text("Turn on LocalDevVPN before setting a location. Its default address is 10.7.0.1.")
+                    Text("Join a Wi-Fi network (any network, or a hotspot) and turn on LocalDevVPN before setting a location: iOS refuses the connection on cellular alone. After switching networks, turn LocalDevVPN off and on. Its default address is 10.7.0.1.")
                 }
                 Section {
                     Button("Replace pairing file") { importing = true }

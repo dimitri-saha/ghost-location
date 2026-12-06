@@ -3,7 +3,9 @@ import asyncio
 from contextlib import AsyncExitStack
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import ios_bridge as bridge_module
 
@@ -341,7 +343,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
             lockdown.save_pair_record.assert_awaited_once()
             lockdown.set_enable_wifi_connections.assert_awaited_once_with(True)
 
-    async def test_export_pairing_returns_record_with_udid(self):
+    async def _export(self, remote_record):
         bridge = bridge_module.Bridge()
         lockdown = AsyncMock()
         lockdown.paired = True
@@ -349,12 +351,38 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         lockdown.pair_record = {"HostID": "H", "HostPrivateKey": b"k", "WiFiMACAddress": "aa:bb"}
         lockdown.__aenter__.return_value = lockdown
         with patch.object(bridge_module, "usb_lockdown", AsyncMock(return_value=lockdown)), \
+                patch.object(bridge_module, "remote_pairing_record", remote_record), \
                 patch.object(bridge, "prepare", AsyncMock()) as prepare:
             result = await bridge.dispatch("export-pairing", {"udid": "phone"})
         prepare.assert_awaited_once_with("phone")
         lockdown.set_enable_wifi_connections.assert_awaited_once_with(True)
-        record = bridge_module.plistlib.loads(result["pairingFile"].encode())
+        return lockdown, bridge_module.plistlib.loads(result["pairingFile"].encode())
+
+    async def test_export_pairing_returns_a_remote_pairing_record(self):
+        remote = {"public_key": b"p" * 32, "private_key": b"s" * 32, "identifier": "id"}
+        lockdown, record = await self._export(AsyncMock(return_value=remote))
+        self.assertEqual(record, remote)
+
+    async def test_export_pairing_falls_back_to_the_lockdown_record(self):
+        lockdown, record = await self._export(AsyncMock(side_effect=ConnectionError("no service")))
         self.assertEqual(record, {**lockdown.pair_record, "UDID": "phone"})
+
+    async def test_remote_pairing_record_keeps_the_key_the_phone_accepted(self):
+        lockdown = MagicMock(udid="phone")
+        service = AsyncMock()
+        service.connect = AsyncMock(side_effect=bridge_module.RemotePairingCompletedError())
+        service.pair_record_path = MagicMock()
+        service.peer_alt_irk = b"i" * 16
+        key = Ed25519PrivateKey.generate()
+        service.ed25519_private_key = key
+        with patch.object(bridge_module._FreshRemotePairing, "create", AsyncMock(return_value=service)):
+            record = await bridge_module.remote_pairing_record(lockdown)
+        service.connect.assert_awaited_once_with(autopair=True)
+        service.close.assert_awaited_once()
+        self.assertEqual(record["private_key"], key.private_bytes_raw())
+        self.assertEqual(record["public_key"], key.public_key().public_bytes_raw())
+        self.assertEqual(record["identifier"], service.identifier)
+        self.assertEqual(record["alt_irk"], b"i" * 16)
 
     async def test_prepare_explains_an_unsupported_iphone_model(self):
         bridge = bridge_module.Bridge()

@@ -182,9 +182,9 @@ $('#app').innerHTML = `
     </div>
     <div class="settings-group">
       <h3>4. Turn on LocalDevVPN</h3>
-      <p class="settings-note">Install the free LocalDevVPN app from the App Store and turn it on. It lets Ghost reach your phone's location settings. Unplug the cable, open Ghost, tap the map and choose Set location.</p>
+      <p class="settings-note">Install the free LocalDevVPN app from the App Store and turn it on. It lets Ghost reach your phone's location settings. Your iPhone must be joined to a Wi-Fi network (any network or hotspot) to set a location; cellular alone doesn't work. Unplug the cable, open Ghost, tap the map and choose Set location.</p>
     </div>
-    <div class="setup-note">${icon('help-circle')}<span>A free Apple Account install lasts 7 days: renew it in your sideloading app. After your iPhone restarts, repeat step 3. Keep the pairing file private; it gives access to your phone.</span></div>
+    <div class="setup-note">${icon('help-circle')}<span>A free Apple Account install lasts 7 days: renew it in your sideloading app. After your iPhone restarts, repeat step 3. After switching Wi-Fi networks, turn LocalDevVPN off and on. Keep the pairing file private; it gives access to your phone.</span></div>
   </dialog>
 
   <dialog id="wifi-dialog" class="sheet-dialog" aria-labelledby="wifi-title">

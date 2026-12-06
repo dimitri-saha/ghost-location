@@ -14,6 +14,9 @@ import math
 import plistlib
 import re
 import sys
+import tempfile
+import uuid
+from pathlib import Path
 
 PROTOCOL_VERSION = 1
 PINNED_VERSION = "11.70.0"
@@ -26,10 +29,10 @@ logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
 
 from packaging.version import Version
 from pymobiledevice3 import usbmux
-from pymobiledevice3.exceptions import AlreadyMountedError, NoSuchBuildIdentityError
+from pymobiledevice3.exceptions import AlreadyMountedError, NoSuchBuildIdentityError, RemotePairingCompletedError
 from pymobiledevice3.lockdown import create_using_usbmux, get_mobdev2_lockdowns
 from pymobiledevice3.remote import userspace_tunnel
-from pymobiledevice3.remote.tunnel_service import CoreDeviceTunnelProxy
+from pymobiledevice3.remote.tunnel_service import CoreDeviceTunnelProxy, RemotePairingLockdownService
 from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
 from pymobiledevice3.services.dvt.instruments.location_simulation import LocationSimulation
 from pymobiledevice3.services.mobile_image_mounter import (
@@ -58,6 +61,45 @@ async def usb_lockdown(udid, autopair=False):
         raise ValueError("A specific iPhone identifier is required.")
     # Explicit connection_type is essential: a paired phone may also appear over Wi-Fi.
     return await create_using_usbmux(serial=udid, connection_type="USB", autopair=autopair, pair_timeout=20)
+
+
+class _FreshRemotePairing(RemotePairingLockdownService):
+    """Always pair-setup with a new key: never reuse a cached pymobiledevice3 record."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._record_path = Path(tempfile.mkdtemp()) / "remote.plist"
+
+    @property
+    def pair_record_path(self):
+        return self._record_path
+
+
+async def remote_pairing_record(lockdown):
+    """RPPairing record (idevice's format) the iPhone app uses through LocalDevVPN.
+
+    iOS 26.4+ closes lockdown sessions that arrive over the network ("Broken pipe"), so the phone
+    must reach its developer services through remotepairingd. Pairing over the trusted USB
+    lockdown connection is promptless.
+    """
+    service = await _FreshRemotePairing.create(lockdown)
+    # One stable identity per phone, so creating a new file replaces Ghost's pairing instead of adding one.
+    service.identifier = str(uuid.uuid3(uuid.NAMESPACE_DNS, f"ghost-companion:{lockdown.udid}"))
+    try:
+        await service.connect(autopair=True)
+        raise RuntimeError("The iPhone did not run RemotePairing setup.")
+    except RemotePairingCompletedError:
+        pass
+    finally:
+        await service.close()
+        with suppress(OSError):
+            service.pair_record_path.unlink()
+            service.pair_record_path.parent.rmdir()
+    key = service.ed25519_private_key
+    record = {"public_key": key.public_key().public_bytes_raw(), "private_key": key.private_bytes_raw(),
+              "identifier": service.identifier}
+    if service.peer_alt_irk:
+        record["alt_irk"] = service.peer_alt_irk
+    return record
 
 
 # A request chooses its transport explicitly. Child tunnel tasks inherit this
@@ -163,7 +205,11 @@ class Bridge:
         await self.enable_wifi(udid)  # the phone's own lockdownd only accepts network sessions when this is on
         await self.prepare(udid)
         async with await usb_lockdown(udid) as lockdown:
-            record = {**lockdown.pair_record, "UDID": lockdown.udid}
+            try:
+                record = await remote_pairing_record(lockdown)
+            except Exception as error:  # iOS without the USB RemotePairing service keeps the lockdown record
+                logging.warning("RemotePairing over USB failed, using the lockdown record: %r", error)
+                record = {**lockdown.pair_record, "UDID": lockdown.udid}
         return {"pairingFile": plistlib.dumps(record).decode(),
                 "message": "Pairing file created. Import it in the Ghost iPhone app. Keep it private: it grants developer access to this phone."}
 
