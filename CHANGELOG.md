@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8
+
+- Realistic route driving: each street's typical speed from OSRM instead of a flat 45 mph, slowing for turns, roundabouts and U-turns, smooth acceleration and braking.
+- Stop at stop signs (2–4 s) and traffic lights (green about half the time, otherwise 5–40 s) found in OpenStreetMap through Overpass; best effort, routes still play if the lookup fails.
+- Add the iPhone companion app (`ios/`): set the location from the phone itself through LocalDevVPN and idevice, with place search, routes, saved places and background running.
+- Add **Create iPhone pairing file** to the desktop app for the companion app's one-time setup.
+- The companion app and live stop-sign data have not been validated on a physical iPhone yet.
+
 ## 0.1.7
 
 - Offer Switch to Wi-Fi after a working USB session when the computer has an active Wi-Fi interface.
