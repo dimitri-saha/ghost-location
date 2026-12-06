@@ -28,6 +28,8 @@ final class AppModel {
     var status: Status = .idle
     var applied: CLLocationCoordinate2D?
     var route: Route?
+    /// The connection dropped (usually Wi-Fi went away); the loop keeps retrying and holds the route still.
+    private(set) var reconnecting = false
     var hasPairingFile = FileManager.default.fileExists(atPath: AppModel.pairingURL.path)
     /// LocalDevVPN routes this address back to the phone's own lockdownd.
     var deviceHost = UserDefaults.standard.string(forKey: "deviceHost") ?? "10.7.0.1" {
@@ -81,6 +83,7 @@ final class AppModel {
 
     func restore() async {
         refresh?.cancel()
+        reconnecting = false
         status = .working
         do {
             let host = deviceHost, engine = engine
@@ -108,18 +111,36 @@ final class AppModel {
     }
 
     /// Once a second, like the desktop: advance a running route, otherwise reassert the fixed point.
+    /// A lost connection doesn't stop it: it reconnects on later ticks and the route waits meanwhile.
     private func startRefresh() {
         refresh?.cancel()
+        reconnecting = false
         refresh = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                guard let self, !Task.isCancelled, let point = self.advance() else { return }
-                let engine = self.engine
-                do { try await self.run { try engine.set(latitude: point.latitude, longitude: point.longitude) } }
-                catch { self.fail(error); return }
-                self.applied = point
+                guard let self, !Task.isCancelled else { return }
+                if self.reconnecting { self.lastTick = .now }  // don't drive ahead while the phone can't follow
+                guard let point = self.reconnecting ? self.heldPoint : self.advance() else { return }
+                let engine = self.engine, host = self.deviceHost
+                do {
+                    try await self.run {
+                        try AppModel.connectIfNeeded(engine, host: host)
+                        try engine.set(latitude: point.latitude, longitude: point.longitude)
+                    }
+                    self.reconnecting = false
+                    self.applied = point
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    self.reconnecting = true
+                    await withCheckedContinuation { done in self.queue.async { engine.close(); done.resume() } }
+                }
             }
         }
+    }
+
+    private var heldPoint: CLLocationCoordinate2D? {
+        if let route { return route.path.point(at: route.traveled) }
+        return applied
     }
 
     private func advance() -> CLLocationCoordinate2D? {
@@ -143,6 +164,7 @@ final class AppModel {
 
     private func fail(_ error: Error) {
         refresh?.cancel()
+        reconnecting = false
         route?.running = false
         let engine = engine
         queue.async { engine.close() }

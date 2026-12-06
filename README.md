@@ -184,7 +184,8 @@ toolbar and follow the four steps there.
    and click **Create pairing file**. AirDrop the file to the iPhone (it saves to Files),
    then tap **Import pairing file** in the Ghost iPhone app.
 4. **Turn on LocalDevVPN.** Install the free LocalDevVPN app from the App Store and turn it
-   on. Unplug the cable, tap the map in Ghost and choose **Set location**.
+   on. Make sure the iPhone is joined to a Wi-Fi network (any network or hotspot; it doesn't
+   have to be the Mac's). Unplug the cable, tap the map in Ghost and choose **Set location**.
 
 The iPhone app has place search, multi-stop routes with the same realistic driving as the
 Mac app, saved places, and keeps running in the background. It works like getblurme.com:
@@ -194,10 +195,14 @@ LocalDevVPN lets the phone reach its own developer services, and the
 Limits:
 - A free Apple Account install lasts 7 days; renew it in your sideloading app.
 - After the iPhone restarts, repeat step 3.
+- Setting a location needs the iPhone joined to a Wi-Fi network: iOS refuses the connection on
+  cellular alone, even with Wi-Fi switched on. A location you set stays after Wi-Fi goes off.
+  If the connection drops, Ghost holds the route and carries on once it's back on Wi-Fi.
+- After switching Wi-Fi networks, turn LocalDevVPN off and on.
 - The pairing file gives developer access to the phone. Don't share it.
 - "Broken pipe" in the iPhone app means the pairing file was made by Ghost 0.2.1 or older. Create a new one with 0.2.2 or later and import it.
-- The iPhone app hasn't been tested on a physical iPhone, or with every sideloading app, yet.
-  Please report what you find.
+- Tested on an iPhone 19,2 with iOS 27.0.1, installed from Xcode. Sideloading apps and iOS 26.3
+  or older haven't been tested yet. Please report what you find.
 
 Developers can build the app themselves: `ios/scripts/build-ipa.sh` makes the unsigned
 `Ghost.ipa`, or open `ios/GhostCompanion.xcodeproj` in Xcode and run it directly. See
