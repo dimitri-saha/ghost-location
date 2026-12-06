@@ -34,7 +34,7 @@ Status: builds for device and simulator. **Not yet tested on a real iPhone.**
 ## Setup
 
 Most people should use the **iPhone app** button in the Ghost Mac app, which saves the
-prebuilt `Ghost.ipa` and walks through installing it with SideStore, AltStore or Sideloadly.
+prebuilt `Ghost.ipa` and walks through installing it with Sideloadly (or AltStore or SideStore).
 `scripts/build-ipa.sh` builds that unsigned `Ghost.ipa` into `resources/iphone/`.
 
 To run it from Xcode instead:

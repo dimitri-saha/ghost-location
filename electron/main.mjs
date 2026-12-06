@@ -79,7 +79,7 @@ async function boot() {
       const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: path.join(app.getPath('downloads'), 'Ghost.ipa'), filters: [{ name: 'iPhone app', extensions: ['ipa'] }] });
       if (canceled || !filePath) return { saved: false };
       await copyFile(ipa, filePath);
-      return { saved: true, message: 'Saved Ghost.ipa. Next, install it with SideStore, AltStore or Sideloadly.' };
+      return { saved: true, message: 'Saved Ghost.ipa. Next, install it with Sideloadly (step 2).' };
     },
     applyLocation: value => controller.applyLocation(value),
     stopLocation: () => controller.stopLocation(),

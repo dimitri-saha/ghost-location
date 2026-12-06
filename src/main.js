@@ -170,9 +170,9 @@ $('#app').innerHTML = `
     </div>
     <div class="settings-group">
       <h3>2. Install it on your iPhone</h3>
-      <p class="settings-note">Use a free sideloading app. It signs Ghost with your own Apple Account and copies it to your phone. Follow its instructions, and choose Ghost.ipa when it asks for an app.</p>
-      <ul class="wifi-steps"><li><a href="https://sidestore.io" target="_blank" rel="noreferrer">SideStore</a>: renews Ghost from the phone, no computer needed after setup.</li><li><a href="https://altstore.io" target="_blank" rel="noreferrer">AltStore</a> or <a href="https://sideloadly.io" target="_blank" rel="noreferrer">Sideloadly</a>: Mac or Windows; renew from this computer.</li></ul>
-      <p class="settings-note">Then on the iPhone: turn on Developer Mode if asked (Settings → Privacy &amp; Security), and trust your Apple Account under Settings → General → VPN &amp; Device Management.</p>
+      <p class="settings-note">Use <a href="https://sideloadly.io" target="_blank" rel="noreferrer">Sideloadly</a> (free). It signs Ghost with your own Apple Account and installs it over the cable.</p>
+      <ul class="wifi-steps"><li>Open Sideloadly with your iPhone plugged in and unlocked.</li><li>Drag in Ghost.ipa, enter your Apple Account email and click Start.</li><li>On the iPhone, trust your Apple Account under Settings → General → VPN &amp; Device Management.</li><li>Turn on Developer Mode under Settings → Privacy &amp; Security. The phone restarts; confirm when asked.</li></ul>
+      <p class="settings-note"><a href="https://altstore.io" target="_blank" rel="noreferrer">AltStore</a> works too. <a href="https://sidestore.io" target="_blank" rel="noreferrer">SideStore</a> renews from the phone, but its sign-in has been failing lately.</p>
     </div>
     <div class="settings-group">
       <h3>3. Create a pairing file</h3>
@@ -184,7 +184,7 @@ $('#app').innerHTML = `
       <h3>4. Turn on LocalDevVPN</h3>
       <p class="settings-note">Install the free LocalDevVPN app from the App Store and turn it on. It lets Ghost reach your phone's location settings. Your iPhone must be joined to a Wi-Fi network (any network or hotspot) to set a location; cellular alone doesn't work. Unplug the cable, open Ghost, tap the map and choose Set location.</p>
     </div>
-    <div class="setup-note">${icon('help-circle')}<span>A free Apple Account install lasts 7 days: renew it in your sideloading app. After your iPhone restarts, repeat step 3. After switching Wi-Fi networks, turn LocalDevVPN off and on. Keep the pairing file private; it gives access to your phone.</span></div>
+    <div class="setup-note">${icon('help-circle')}<span>A free Apple Account install lasts 7 days: plug in and install it again with Sideloadly. After your iPhone restarts, repeat step 3. After switching Wi-Fi networks, turn LocalDevVPN off and on. Keep the pairing file private; it gives access to your phone.</span></div>
   </dialog>
 
   <dialog id="wifi-dialog" class="sheet-dialog" aria-labelledby="wifi-title">

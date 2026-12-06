@@ -5,7 +5,7 @@ place, drop a pin, or enter coordinates, then explicitly apply it to your select
 phone. Windows and macOS share one interface and use the appropriate iPhone or
 Android adapter.
 
-Current version: **0.2.2**: routes drive at each street's speed and stop at stop signs and lights, and the
+Current version: **0.2.3**: routes drive at each street's speed and stop at stop signs and lights, and the
 Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
 
 ![Ghost following an example road route in Chicago](docs/images/ghost-route.png)
@@ -14,8 +14,8 @@ Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the
 
 ## Download and install
 
-Get [Ghost 0.2.2 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.2) (`Ghost-0.2.2-mac-arm64.dmg`, for Macs with an Apple chip).
-Intel Mac and Windows installers for 0.2.2 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
+Get [Ghost 0.2.3 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.3) (`Ghost-0.2.3-mac-arm64.dmg`, for Macs with an Apple chip).
+Intel Mac and Windows installers for 0.2.3 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
 The downloads include the phone runtimes. No programming tools or Ghost account are needed. These early releases are unsigned; the guide explains opening them and the limits of current device testing.
@@ -175,11 +175,15 @@ toolbar and follow the four steps there.
 1. **Save the iPhone app.** The Mac app saves `Ghost.ipa` for you. (On Windows, Ghost opens
    the release page instead; download `Ghost.ipa` there.) Apple doesn't allow apps like
    this on the App Store, so you install it yourself.
-2. **Install it with a free sideloading app** that signs it with your own Apple Account:
-   [SideStore](https://sidestore.io) (renews from the phone, no computer after setup),
-   [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) (Mac or Windows).
-   Choose `Ghost.ipa` when it asks for an app. On the iPhone, turn on Developer Mode if asked
-   and trust your Apple Account under **Settings → General → VPN & Device Management**.
+2. **Install it with [Sideloadly](https://sideloadly.io)** (free, Mac or Windows). It signs the
+   app with your own Apple Account and installs it over the cable. Open Sideloadly with the
+   iPhone plugged in and unlocked, drag in `Ghost.ipa`, enter your Apple Account email and
+   click **Start**. Then on the iPhone, trust your Apple Account under
+   **Settings → General → VPN & Device Management** and turn on Developer Mode under
+   **Settings → Privacy & Security** (the phone restarts; confirm when asked).
+   [AltStore](https://altstore.io) works too. [SideStore](https://sidestore.io) renews the app
+   from the phone with no computer, but its Apple Account sign-in has been failing lately
+   (ADI and 401 errors). Developers can also build and run the app from Xcode.
 3. **Create a pairing file.** Connect the iPhone by cable, choose it in Ghost's Phone menu,
    and click **Create pairing file**. AirDrop the file to the iPhone (it saves to Files),
    then tap **Import pairing file** in the Ghost iPhone app.
@@ -193,7 +197,7 @@ LocalDevVPN lets the phone reach its own developer services, and the
 [idevice](https://github.com/jkcoxson/idevice) library sends the location.
 
 Limits:
-- A free Apple Account install lasts 7 days; renew it in your sideloading app.
+- A free Apple Account install lasts 7 days; plug in and install it again with Sideloadly.
 - After the iPhone restarts, repeat step 3.
 - Setting a location needs the iPhone joined to a Wi-Fi network: iOS refuses the connection on
   cellular alone, even with Wi-Fi switched on. A location you set stays after Wi-Fi goes off.
@@ -245,8 +249,8 @@ device runtimes. Release installers are unsigned. Signing/notarization credentia
 for a trusted macOS launch and a recognized Windows publisher.
 No publishing or repository upload is performed by these commands.
 
-For v0.2.2, a macOS arm64 build produces `Ghost-0.2.2-mac-arm64.dmg` and
-`Ghost-0.2.2-mac-arm64.zip` in `release/`.
+For v0.2.3, a macOS arm64 build produces `Ghost-0.2.3-mac-arm64.dmg` and
+`Ghost-0.2.3-mac-arm64.zip` in `release/`.
 
 ### Native CI builds
 
