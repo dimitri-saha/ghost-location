@@ -462,3 +462,15 @@ test('idle USB handoff selects verified Wi-Fi without sending any location', asy
   assert.equal(c.state.session, null); assert.equal(c.state.devices[0].serial, wifiPhone.serial);
   assert.deepEqual(calls, ['persist']);
 });
+test('creating an iPhone pairing file returns the file, not just the app state', async () => {
+  const iosPhone = { ...phone, id: 'ios:PHONE123456', serial: 'PHONE123456', platform: 'ios' };
+  const data = defaults();
+  const store = { load: async () => structuredClone(data), save: async value => Object.assign(data, structuredClone(value)) };
+  const adapter = { status: async () => ({ available: true }), list: async () => [iosPhone], dispose: async () => {},
+    exportPairing: async device => ({ pairingFile: `<plist>${device.serial}</plist>`, message: 'Pairing file created.' }) };
+  const c = new Controller({ adapters: { ios: adapter }, store }); await c.init(); await c.scanDevices();
+  const result = await c.exportPairing(iosPhone.id);
+  assert.equal(result.pairingFile, '<plist>PHONE123456</plist>');
+  assert.equal(result.message, 'Pairing file created.');
+  assert.equal(c.state.busy, false);
+});
