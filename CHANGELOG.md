@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fix **Create pairing file**, which failed with "The "data" argument must be of type string… Received undefined": the pairing file was created but dropped before the save dialog.
+
 ## 0.2.0
 
 - Support iPhones on iOS 27, including the newest models: install Apple's Cryptex1 developer disk image over the secure tunnel. Fixes "KeyError: 'ApBoardID'" when creating a pairing file or connecting.

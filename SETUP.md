@@ -4,13 +4,13 @@ Ghost runs on your computer and sends simulated locations to a phone over a USB 
 
 ## Download and open
 
-Download **Ghost 0.2.0** from [GitHub Releases](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.0).
+Download **Ghost 0.2.1** from [GitHub Releases](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.1).
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip (M1 or newer) | `Ghost-0.2.0-mac-arm64.dmg` from [0.2.0](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.0) |
-| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.2.0 not built yet) |
-| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.2.0 not built yet) |
+| Mac with an Apple chip (M1 or newer) | `Ghost-0.2.1-mac-arm64.dmg` from [0.2.1](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.1) |
+| Mac with an Intel processor | `Ghost-0.1.7-mac-x64.dmg` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.2.1 not built yet) |
+| Windows PC with an Intel/AMD 64-bit processor | `Ghost-0.1.7-win-x64.exe` from [0.1.7](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) (0.2.1 not built yet) |
 
 To use Ghost on your iPhone without a computer, install the Mac app first, then click **iPhone app** in its toolbar and follow the steps.
 
