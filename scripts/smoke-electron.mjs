@@ -136,7 +136,8 @@ try {
   await page.locator('#route-summary').waitFor({timeout: 25000});
   const planned = await page.evaluate(() => window.ghost.getRoute());
   assert.ok(planned.coordinates.length > 2, 'A real road route should contain road geometry.');
-  assert.equal(planned.speedMph, 45);
+  // Routes drive at each street's speed (0.1.8+), so check for a road-speed timeline instead of a fixed speed.
+  assert.ok(planned.durationSeconds > 0 && planned.timeline?.t?.length > 1, 'A planned route should carry a road-speed timeline.');
   await page.waitForTimeout(1100);
   await page.screenshot({path: path.join(output, 'ghost-route-preview.png')});
   console.log(`Live OSRM road route: ${planned.coordinates.length} points, ${Math.round(planned.distanceMeters)} metres. No route started.`);
