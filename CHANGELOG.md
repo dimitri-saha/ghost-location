@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Add an Intel Mac installer (`Ghost-0.2.4-mac-x64.dmg`) with the iPhone app built in. Intel Macs previously had only 0.1.7 from the original project.
+- Pin cryptography 48.0.1 for Intel Mac builds: newer versions ship no Intel macOS wheels, and a source build linked the wrong OpenSSL.
+- Update the app smoke test for road-speed routes (it still expected a fixed 45 mph).
+
 ## 0.2.3
 
 - Recommend Sideloadly for installing the iPhone app, with step-by-step instructions in the Mac app's **iPhone app** guide and the README. AltStore still works; SideStore is listed as optional because its Apple Account sign-in has been failing (ADI and 401 errors).

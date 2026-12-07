@@ -5,7 +5,7 @@ place, drop a pin, or enter coordinates, then explicitly apply it to your select
 phone. Windows and macOS share one interface and use the appropriate iPhone or
 Android adapter.
 
-Current version: **0.2.3**: routes drive at each street's speed and stop at stop signs and lights, and the
+Current version: **0.2.4**: routes drive at each street's speed and stop at stop signs and lights, and the
 Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the location with no computer connected. See [CHANGELOG.md](CHANGELOG.md).
 
 ![Ghost following an example road route in Chicago](docs/images/ghost-route.png)
@@ -14,8 +14,13 @@ Ghost iPhone app (get it from the **iPhone app** button in the Mac app) sets the
 
 ## Download and install
 
-Get [Ghost 0.2.3 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.3) (`Ghost-0.2.3-mac-arm64.dmg`, for Macs with an Apple chip).
-Intel Mac and Windows installers for 0.2.3 aren't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
+Get [Ghost 0.2.4 for Mac](https://github.com/sportfrenz/ghost-location/releases/tag/v0.2.4):
+
+- Mac with an Apple chip (M1 or newer): `Ghost-0.2.4-mac-arm64.dmg`
+- Mac with an Intel processor: `Ghost-0.2.4-mac-x64.dmg`
+
+Not sure which? Click the Apple menu → **About This Mac**: it says "Chip: Apple M…" or "Processor: … Intel".
+A Windows installer for 0.2.4 isn't built yet; use [0.1.7 from the original project](https://github.com/Blueturboguy07/ghost-location/releases/tag/v0.1.7) or build from source.
 Follow the [setup guide](SETUP.md) for Mac → iPhone, Windows → iPhone, Mac → Android, or Windows → Android, or use [Publik's guided install](https://publikhq.com/ghost/install).
 
 The downloads include the phone runtimes. No programming tools or Ghost account are needed. These early releases are unsigned; the guide explains opening them and the limits of current device testing.
@@ -249,8 +254,19 @@ device runtimes. Release installers are unsigned. Signing/notarization credentia
 for a trusted macOS launch and a recognized Windows publisher.
 No publishing or repository upload is performed by these commands.
 
-For v0.2.3, a macOS arm64 build produces `Ghost-0.2.3-mac-arm64.dmg` and
-`Ghost-0.2.3-mac-arm64.zip` in `release/`.
+For v0.2.4, a macOS arm64 build produces `Ghost-0.2.4-mac-arm64.dmg` and
+`Ghost-0.2.4-mac-arm64.zip` in `release/`, and an Intel build produces the same with `x64`.
+
+An Apple-chip Mac can build the Intel version through Rosetta, using an Intel Node
+([nodejs.org](https://nodejs.org) `darwin-x64`) and an Intel-capable Python (python.org's
+universal installer provides `python3.13-intel64`) in a separate checkout:
+
+```sh
+export PATH=/path/to/node-darwin-x64/bin:$PATH
+arch -x86_64 npm ci
+GHOST_BUILD_PYTHON=/usr/local/bin/python3.13-intel64 arch -x86_64 npm run runtime:prepare
+CSC_IDENTITY_AUTO_DISCOVERY=false arch -x86_64 npm run dist -- --publish never --x64
+```
 
 ### Native CI builds
 
